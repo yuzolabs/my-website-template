@@ -87,9 +87,11 @@ CI は追加のリポジトリ secrets や GitHub Environment を必要としま
 
 - Quality checks: `bun install --frozen-lockfile` を実行します。続けて `typecheck`、`lint:docs`、`test`、`build` を実行します。権限は `contents: read` のみです。
 - Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、存在しないパスの 404 応答の検証を維持します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
-- Gitleaks: `gitleaks/gitleaks-action` v3 を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人所有（本リポジトリの `owner.type` は `User` と確認済み）ではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。
-- Semgrep: 公式の `1.177.0` コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
-- zizmor: 公式 Action で zizmor `1.30.1` を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。
+- Gitleaks: `gitleaks/gitleaks-action` v3 を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人所有（本リポジトリの `owner.type` は `User` と確認済み）ではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。`GITLEAKS_VERSION` は `.pre-commit-config.yaml` と同じ版を指定しています。
+- Semgrep: pre-commit と同じ版の公式コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
+- zizmor: 公式 Action で pre-commit と同じ版の zizmor を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。
+
+`scripts/repository-safety.test.mjs` が、CI の 3 つの版と `.pre-commit-config.yaml` の一致を検査します。Dependabot が pre-commit 側だけを更新した場合はテストが失敗するため、CI 側（Semgrep はコンテナの digest も）を同じ版に合わせます。
 
 依存関係の更新には Dependabot と Bun の遅延設定を利用します。
 

@@ -87,6 +87,21 @@ test('security CI uses dedicated scanners without cloning Semgrep source hooks',
   expect(audit.with['advanced-security']).toBe(false);
 });
 
+test('CI security scanners use the same releases as the pre-commit hooks', () => {
+  const hookVersion = (repository) => {
+    const line = readRepositoryFile('.pre-commit-config.yaml').split('\n')
+      .findIndex((text) => text.trim() === `- repo: ${repository}`);
+    const revision = readRepositoryFile('.pre-commit-config.yaml').split('\n')[line + 1];
+    return revision.match(/# frozen: v(\d+\.\d+\.\d+)$/)[1];
+  };
+  const semgrepTag = ci.jobs.semgrep.container.image.match(/^semgrep\/semgrep:([\d.]+)@/)[1];
+  expect(semgrepTag).toBe(hookVersion('https://github.com/semgrep/semgrep'));
+  const gitleaks = ci.jobs.gitleaks.steps.find((step) => step.uses?.startsWith('gitleaks/gitleaks-action@'));
+  expect(gitleaks.env.GITLEAKS_VERSION).toBe(hookVersion('https://github.com/gitleaks/gitleaks'));
+  const zizmor = ci.jobs.zizmor.steps.find((step) => step.uses?.startsWith('zizmorcore/zizmor-action@'));
+  expect(zizmor.with.version).toBe(hookVersion('https://github.com/zizmorcore/zizmor-pre-commit'));
+});
+
 test('local security hooks retain staged scans and manual full-history scans', () => {
   const history = hooks.find((hook) => hook.alias === 'gitleaks-history');
   expect(history.entry).toBe('gitleaks git --redact --log-opts=--all');
