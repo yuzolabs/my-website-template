@@ -1,21 +1,16 @@
 # Website template
 
 AI エージェント向けの作業手順と、Cloudflare Workers Static Assets の staging 環境を備えた静的サイトのテンプレートです。
-[gakumas-produce-memory-deck](https://github.com/yuzolabs/gakumas-produce-memory-deck) の運用から再利用できる部分を取り出しました。
 サイト固有のアプリ・素材・リリース処理は含めていません。
 
-公開プラットフォームには Workers Static Assets を利用します。既存の Pages リソースや URL はリモートで変更・削除・移行されません。独自ドメインや本番デプロイは本テンプレートの対象外です。
-本設定の `cf` と `@cloudflare/vite-plugin` は 1.0 のリリース候補（RC）版であり、具体的な版番号は `package.json` で固定しています。Wrangler への依存はありません。レガシー Pages からの移行に `cf migrate` は使用せず、新しい設定を手動で作成しています。
+公開プラットフォームには Workers Static Assets を利用します。独自ドメインや本番デプロイは本テンプレートの対象外です。
+本設定の `cf` と `@cloudflare/vite-plugin` は 1.0 のリリース候補（RC）版であり、具体的な版番号は `package.json` で固定しています。Wrangler への依存はありません。
 
 ## 始める
 
-初めて GitHub でテンプレートとして公開するときは、変更を `main` に反映してください。
-次に Settings → General → **Template repository** を有効にしてください。
-現時点のリモート設定ではまだ無効です。
-
 動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。`cf` は公式に Bun ランタイムをサポートしていないため、Bun は依存の導入とスクリプト実行、テストに使います。スクリプトから呼び出される `cf` 自体は実行ファイルの `#!/usr/bin/env node` により Node.js で動作します。
 
-1. テンプレート設定を有効にした GitHub リポジトリの **Use this template** から新しいリポジトリを作成します。
+1. このリポジトリの **Use this template** から新しいリポジトリを作成します。
 2. `site/index.html` の仮の文言とメタ情報を置き換え、`site/assets/site.css` のトークンとレイアウトをサイトのデザインに置き換えます。必要な画像なども `site/` に配置します。
 3. 次のコマンドで依存関係を導入し、検証とローカル配信を確認します。
 
@@ -86,74 +81,23 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 
 英語のスキルはいずれも `bun run check:site` と `bun run check:lighthouse` の結果で確認する前提です。
 
-## 文書とコミット前の検証
+## 検査と CI
 
-`bun run lint:docs` は README、AGENTS.md、`docs/` の日本語 Markdown を textlint で検査します。英語の Skills とサイトの HTML は対象外です。
+- `bun run lint:docs` は、README、AGENTS.md、`docs/` の日本語 Markdown を textlint で検査します。
+- [prek](https://github.com/j178/prek) で、YAML・JSON・TOML、空白、秘密鍵、`main` への直接コミット禁止の pre-commit フックを設定できます。Gitleaks、Semgrep、zizmor も実行できます。
+- GitHub Actions の CI は 7 つの独立ジョブを実行します。対象は Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor です。
+- CI は GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使いません。
+- Dependabot は 7 日間のクールダウンを設定しており、`cf` と `@cloudflare/vite-plugin` の更新は 1 つの PR にまとめます。
+- セキュリティツールの版は `.pre-commit-config.yaml` を正とし、`scripts/repository-safety.test.mjs` が CI との一致を検査します。
 
-[prek](https://github.com/j178/prek) をインストールした後、`prek install` で Git フックを設定します。
-
-コミット前に YAML、JSON、TOML、行末空白、末尾改行、秘密鍵を検査します。
-`no-commit-to-branch` により、pre-commit 時に `main` ブランチへの直接コミットを禁止します（CI や manual 段階では対象外です）。
-さらに Gitleaks（シークレット検出）、Semgrep（SAST）、zizmor（GitHub Actions 等の静的解析）を実行します。
-通常のコミット前フックにおける Gitleaks はステージ済み差分を検査します。
-各ツールは初回の hook 環境構築で取得され、Semgrep の auto ルール取得にはネットワーク接続が必要です。
-また、zizmor はデフォルトでオフライン実行されるため、一部の監査項目は対象外です。
-
-手動でファイル全体を確認するには `prek run --all-files` を実行してください。
-ローカルの全履歴を検査する場合は `prek run --all-files --hook-stage manual` を実行します。これは CI の再現コマンドではなく、ローカル全履歴の検査です。
-新設した `gitleaks-history` エイリアス（`gitleaks git --redact --log-opts=--all`）は、ローカルに取得済みの全 ref 履歴に限って検査します。
-
-`.gitattributes` ではテキストを `text=auto eol=lf`、Windows コマンドスクリプト（`.cmd`、`.bat`）を `crlf` に指定しています。
-なお、`no-commit-to-branch` フックはローカル環境向けであり、GitHub 側のブランチ保護ではありません。
-必須チェックには Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor を推奨します。ブランチ保護の設定は、リポジトリ管理者が別途 GitHub 上で行います。
-自動マージや GitHub 側の保護設定は本テンプレートに含まれていません。
-
-## CI と依存関係の更新
-
-`.github/workflows/ci.yml` は、`main` 宛 PR や `main` push、手動実行を契機に動作します。
-旧来の Security checks（prek-action）を廃止し、スモークテストを独立ジョブへ分離します。Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor の 7 つの独立ジョブを実行します。
-Quality checks、Workers smoke test、Site checks、Lighthouse は独立して並列に実行されます。
-CI は追加のリポジトリ secrets や GitHub Environment を必要としません。GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使用しません。
-
-- Quality checks: `bun install --frozen-lockfile` を実行します。続けて `typecheck`、`lint:docs`、`test`、`build` を実行します。権限は `contents: read` のみです。
-- Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、404 ページ（`text/html` と `<main`）の検証を維持します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
-- Site checks: ジョブ `site` として Quality checks などと独立して並列に動きます。権限は `contents: read` のみで secrets は不要です。`playwright install --with-deps chromium` の後に `bun run check:site` を実行します。成功・失敗にかかわらず `.site-check/` を成果物 `site-check` として 14 日間保存します。
-- Lighthouse: ジョブ `lighthouse` として他のジョブと独立して並列に動きます。権限は `contents: read` のみで secrets は不要です。`playwright install --with-deps chromium` の後に `bun run check:lighthouse` を実行します。成功・失敗にかかわらず `.lighthouseci/` を成果物 `lighthouse` として 14 日間保存します。
-- Gitleaks: `gitleaks/gitleaks-action` v3 を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人所有（本リポジトリの `owner.type` は `User` と確認済み）ではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。`GITLEAKS_VERSION` は `.pre-commit-config.yaml` と同じ版を指定しています。
-- Semgrep: pre-commit と同じ版の公式コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
-- zizmor: 公式 Action で pre-commit と同じ版の zizmor を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。
-
-`scripts/repository-safety.test.mjs` が、CI の 3 つの版と `.pre-commit-config.yaml` の一致を検査します。Dependabot が pre-commit 側だけを更新した場合はテストが失敗するため、CI 側（Semgrep はコンテナの digest も）を同じ版に合わせます。
-
-依存関係の更新には Dependabot と Bun の遅延設定を利用します。
-
-- Dependabot: `.github/dependabot.yml` で `bun`、`github-actions`、`pre-commit` の 3 つのエコシステムを対象に週次で更新を確認します。7 日間のクールダウン（`default-days: 7`）を設定しています。`.pre-commit-config.yaml` の `# frozen: vX.Y.Z` コメントは公式ドキュメントに従いリリースタグ対応を指定したものです。`cf` と `@cloudflare/vite-plugin` は対応する版が必要なため、`bun` に `groups`（`cloudflare-cli`）を設定し、更新を 1 つの PR にまとめます。片方だけ更新されると Workers smoke test が失敗するためです。
-- Bun: `bunfig.toml` で `minimumReleaseAge = 604800`（7日）を設定しています。これは新しいバージョン解決時のフィルターであり、既存の `bun.lock` を再審査するものではありません。詳細は [Bun 公式ドキュメント](https://bun.sh/docs/pm/cli/install) を参照してください。
+詳しい運用と各ジョブの仕様は [検査と CI](docs/ci-and-security.md) を参照してください。
 
 ## Cloudflare staging
 
-公開には **本番と別の** Cloudflare Worker と、GitHub の `staging` Environment が必要です。初回デプロイ時に Worker が自動作成されるため、事前の作成コマンドは不要です。本番 Worker と重複しない名前を選択してください。
-
-Environment variables には次の 4 つを設定します。いずれか 1 つを設定した場合はすべて必須となります。
-- `CLOUDFLARE_WORKER_STAGING`: staging 用の Worker 名
-- `CLOUDFLARE_WORKER_PRODUCTION`: 異なる本番 Worker 名（誤公開を防ぐガード名であり、デプロイ先ではありません）
-- `CLOUDFLARE_WORKERS_SUBDOMAIN`: 対象アカウントの workers.dev サブドメイン
-- `STAGING_URL`: `https://<staging>.<account-subdomain>.workers.dev`（末尾のスラッシュなし）
-
-Environment secrets には次を設定します。
-- `CLOUDFLARE_API_TOKEN`: 対象アカウント向けの Workers Scripts Write 権限を持つトークン（旧 Pages Write 権限や旧変数から置き換えます）
-- `CLOUDFLARE_ACCOUNT_ID`: Cloudflare アカウント ID
-
-公開前に対象アカウントおよび workers.dev サブドメインを明示的に確認してください。トークンや認証情報はリポジトリやチャットに保存しません。
-
-`cloudflare.config.ts` は `--mode development` または `--mode staging` のみを許可し、暗黙のモードや本番モードは拒否します。ローカル開発用の成果物は staging にデプロイできず、staging 用の再ビルドが必要です。
-
-[staging 初期設定と公開手順](docs/staging-deployment.md) に従ってから、`main` の Actions → **Deploy staging** を手動実行してください。自動公開は行いません。
-Actions は型検査・lint・テスト・`bun run check:staging` の成功後に事前ビルド済み成果物をアップロードします。
-アップロード後に公開先の HTTP 応答・`noindex`・コミット・404 ページを確認します。
+公開には、本番と別の Cloudflare Worker と GitHub の `staging` Environment（4 つの変数と 2 つの secrets）が必要です。
+設定と公開の手順は [staging 初期設定と公開手順](docs/staging-deployment.md) を参照してください。
+ワークフローは `main` からの手動実行のみで動作し、自動公開は行いません。
 `X-Robots-Tag: noindex, nofollow` は検索避けであり、アクセス制限にはなりません。
-ローカル検証の成功は認証権限やリモート公開の成功を保証しません。
-
-このテンプレートは staging の公開のみを自動化します。本番へのデプロイ手順や独自ドメインは、作成したサイトの要件に合わせて別途決めてください。
-
-また、同一リポジトリ内の PR ごとに staging Worker の Worker Preview（`pr-<PR 番号>`）を公開する機能も備えています。既定では無効であり、リポジトリ変数 `ENABLE_PREVIEW_DEPLOYMENTS` を `true` に設定し、`preview` Environment を用意すると動作します。詳細は [PR プレビューの手順](docs/staging-deployment.md#pr-プレビュー) を参照してください。
+ローカル検証の成功は、認証権限やリモート公開の成功を保証しません。
+本テンプレートは staging の公開のみを対象としており、本番デプロイと独自ドメインは対象外です。
+PR プレビューは既定で無効であり、有効化の方法と条件は [PR プレビューの手順](docs/staging-deployment.md#pr-プレビュー) を参照してください。

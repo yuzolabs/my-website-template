@@ -1,0 +1,49 @@
+# 検査と CI
+
+この文書では、ドキュメント検証、コミット前フック（prek）、GitHub Actions の CI、および依存関係の更新方針を説明します。
+
+## 文書とコミット前の検証
+
+`bun run lint:docs` は README、AGENTS.md、`docs/` の日本語 Markdown を textlint で検査します。英語の Skills とサイトの HTML は対象外です。
+
+[prek](https://github.com/j178/prek) をインストールした後、`prek install` で Git フックを設定します。
+
+コミット前に YAML、JSON、TOML、行末空白、末尾改行、秘密鍵を検査します。
+`no-commit-to-branch` により、pre-commit 時に `main` ブランチへの直接コミットを禁止します（CI や manual 段階では対象外です）。
+さらに Gitleaks（シークレット検出）、Semgrep（SAST）、zizmor（GitHub Actions 等の静的解析）を実行します。
+通常のコミット前フックにおける Gitleaks はステージ済み差分を検査します。
+各ツールは初回の hook 環境構築で取得され、Semgrep の auto ルール取得にはネットワーク接続が必要です。
+また、zizmor はデフォルトでオフライン実行されるため、一部の監査項目は対象外です。
+
+手動でファイル全体を確認するには `prek run --all-files` を実行してください。
+ローカルの全履歴を検査する場合は `prek run --all-files --hook-stage manual` を実行します。これは CI の再現コマンドではなく、ローカル全履歴の検査です。
+`gitleaks-history` エイリアス（`gitleaks git --redact --log-opts=--all`）は、ローカルに取得済みの全 ref 履歴に限って検査します。
+
+`.gitattributes` ではテキストを `text=auto eol=lf`、Windows コマンドスクリプト（`.cmd`、`.bat`）を `crlf` に指定しています。
+なお、`no-commit-to-branch` フックはローカル環境向けであり、GitHub 側のブランチ保護ではありません。
+必須チェックには Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor を推奨します。ブランチ保護の設定は、リポジトリ管理者が別途 GitHub 上で行います。
+自動マージや GitHub 側の保護設定は本テンプレートに含まれていません。
+
+## CI（GitHub Actions）
+
+`.github/workflows/ci.yml` は、`main` 宛 PR や `main` push、手動実行を契機に動作します。
+Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor の 7 つの独立ジョブを実行します。
+Quality checks、Workers smoke test、Site checks、Lighthouse は独立して並列に実行されます。
+CI は追加のリポジトリ secrets や GitHub Environment を必要としません。GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使用しません。
+
+- Quality checks: `bun install --frozen-lockfile` を実行します。続けて `typecheck`、`lint:docs`、`test`、`build` を実行します。権限は `contents: read` のみです。
+- Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要です。ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、404 ページ（`text/html` と `<main`）を検証します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
+- Site checks: ジョブ `site` として Quality checks などと独立して並列に動きます。権限は `contents: read` のみで secrets は不要です。`playwright install --with-deps chromium` の後に `bun run check:site` を実行します。成功・失敗にかかわらず `.site-check/` を成果物 `site-check` として 14 日間保存します。
+- Lighthouse: ジョブ `lighthouse` として他のジョブと独立して並列に動きます。権限は `contents: read` のみで secrets は不要です。`playwright install --with-deps chromium` の後に `bun run check:lighthouse` を実行します。成功・失敗にかかわらず `.lighthouseci/` を成果物 `lighthouse` として 14 日間保存します。
+- Gitleaks: `gitleaks/gitleaks-action` を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人アカウント所有のリポジトリではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。`GITLEAKS_VERSION` は `.pre-commit-config.yaml` と同じ版を指定しています。
+- Semgrep: pre-commit と同じ版の公式コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
+- zizmor: 公式 Action で pre-commit と同じ版の zizmor を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。
+
+`scripts/repository-safety.test.mjs` が、CI の 3 つの版と `.pre-commit-config.yaml` の一致を検査します。Dependabot が pre-commit 側だけを更新した場合はテストが失敗するため、CI 側（Semgrep はコンテナの digest も）を同じ版に合わせます。
+
+## 依存関係の更新
+
+依存関係の更新には Dependabot と Bun の遅延設定を利用します。
+
+- Dependabot: `.github/dependabot.yml` で `bun`、`github-actions`、`pre-commit` の 3 つのエコシステムを対象に週次で更新を確認します。7 日間のクールダウン（`default-days: 7`）を設定しています。`.pre-commit-config.yaml` の `# frozen: vX.Y.Z` コメントは公式ドキュメントに従いリリースタグ対応を指定したものです。`cf` と `@cloudflare/vite-plugin` は対応する版が必要なため、`bun` に `groups`（`cloudflare-cli`）を設定し、更新を 1 つの PR にまとめます。片方だけ更新されると Workers smoke test が失敗するためです。
+- Bun: `bunfig.toml` で `minimumReleaseAge = 604800`（7日）を設定しています。これは新しいバージョン解決時のフィルターであり、既存の `bun.lock` を再審査するものではありません。詳細は [Bun 公式ドキュメント](https://bun.sh/docs/pm/cli/install) を参照してください。

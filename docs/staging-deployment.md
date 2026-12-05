@@ -2,15 +2,13 @@
 
 staging は本番と別の Cloudflare Worker へ静的アセット（Workers Static Assets）を配信します。Git 連携による自動公開は使いません。ワークフローは `main` ブランチからの手動実行だけを受け付けます。
 
-本構成は Wrangler およびレガシー Pages Direct Upload から移行しました。`cf` CLI ではレガシー Pages へのアップロードに対応していません（`cf pages deploy` は非対応エラーとなります）。そのため Workers Static Assets への移行を採用しました。`cf migrate` は使用せず、新しい設定を手動で作成しています。既存の Pages リソースや URL はリモートで変更や削除、移行されません。独自ドメインや本番環境へのデプロイは本テンプレートの対象外です。
+独自ドメインや本番環境へのデプロイは本テンプレートの対象外です。
 
-本テンプレートの `cf` と `@cloudflare/vite-plugin` は 1.0 のリリース候補（RC）版であり、具体的な版番号は `package.json` で固定しています。Wrangler への依存はありません。動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。`cf` は公式に Bun ランタイムをサポートしていないため、Bun は依存の導入とスクリプト実行、テストに使います。スクリプトから呼び出される `cf` 自体は実行ファイルの `#!/usr/bin/env node` により Node.js で動作します。
+動作環境とビルドの構成は [README](../README.md) を参照してください。
 
-## ビルドと配信の構成
+## モードと成果物
 
-ソース `site/` は `bun run build` により `dist/` へ出力されます。Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて Build Output である `.cloudflare/output/v1/` を生成します。`cf` 自身は package のビルドスクリプトを実行しません。
-
-`bun run dev` は `site/` を一度ビルドした後に `cf dev --mode development` を起動します。ソース `site/` の編集時には再ビルドと再起動が必要です（ソースの HMR は提供されません）。`dist/` や `.cloudflare/` は Git 管理しません。
+ビルドと配信の構成は [README の「ビルドと配信の構成」](../README.md#ビルドと配信の構成) を参照してください。
 
 `cloudflare.config.ts` は `--mode development` または `--mode staging` のみを許可し、暗黙のモードや本番モードは拒否します。ローカル開発用の成果物は staging にデプロイできず、staging 用の再ビルドが必要です。事前ビルド済みデプロイ（`deploy:staging`）では、成果物のモードと実行モードが完全に一致している必要があります。
 
@@ -19,7 +17,7 @@ staging は本番と別の Cloudflare Worker へ静的アセット（Workers Sta
 1. 対象 Cloudflare アカウントと workers.dev サブドメインを確認します。公開前に意図したアカウントとサブドメインを明示的に確認してください。
 2. staging 用の Worker 名を決定します。本番用 Worker 名と重複しない名前を選びます。初回デプロイ時に Worker が自動作成されるため、事前の作成コマンドは不要です。
 3. staging の固定 URL を確認します。URL は `https://<staging>.<account-subdomain>.workers.dev` の形式（末尾スラッシュなし）と完全に一致する必要があります。
-4. 対象アカウントの Workers に書き込みできる API トークンを発行します。アカウントを限定した「Workers Scripts Write」権限を選びます。従来の Pages Write 権限や古い `CLOUDFLARE_PAGES_PROJECT_*` 変数は利用しません。
+4. 対象アカウントの Workers に書き込みできる API トークンを発行します。アカウントを限定した「Workers Scripts Write」権限を選びます。
 5. GitHub Settings → Environments に `staging` を作成し、Deployment branches and tags で `main` のみ許可します。必要な場合は承認ルールを追加します。
 6. `staging` の Environment variables に次を設定します。いずれか 1 つを設定した場合はすべて必須となります。
 
@@ -37,13 +35,11 @@ staging は公開 URL です。`X-Robots-Tag: noindex, nofollow` は検索エン
 
 ## ローカルで確認
 
+全体のコマンド一覧は [README の「始める」](../README.md#始める) を参照してください。staging に関係する検証は次のコマンドで行います。
+
 ```bash
-bun install --frozen-lockfile
-bun run typecheck
-bun run lint:docs
-bun run test
-bun run build
 bun run check:staging
+bun run dry-run
 ```
 
 `bun run dry-run` は `cf deploy --dry-run --mode development` を実行し、アップロードなしでデプロイを検証します。
@@ -95,6 +91,3 @@ PR のコードは Cloudflare のトークンを持つジョブで実行され�
 - [cf 設定](https://developers.cloudflare.com/cf/projects/cloudflare-config/)
 - [Workers Previews](https://developers.cloudflare.com/workers/previews/)
 - [CI からの cf デプロイ](https://developers.cloudflare.com/cf/ci/)
-- [Pages から Workers Static Assets への移行](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)
-- [Cloudflare の新 CLI「cf」を使ってみた](https://zenn.dev/sora_kumo/articles/cloudflare-to-cf)
-- 運用の着想: [元リポジトリの staging 手順](https://github.com/yuzolabs/gakumas-produce-memory-deck/blob/main/docs/staging-deployment.md)
