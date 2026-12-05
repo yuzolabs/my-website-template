@@ -3,6 +3,9 @@ node_modules
 .cloudflare
 .wrangler
 
+# Local agent tool state.
+.omo/
+
 # Local secrets. Example templates stay tracked.
 .env*
 !.env.example
