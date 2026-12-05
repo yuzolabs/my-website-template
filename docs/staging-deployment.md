@@ -53,7 +53,7 @@ bun run check:staging
 - target 環境変数が未指定の場合: development モードとしてローカルで検証します。
 - target 環境変数を指定した場合: 4 つの変数がすべて必須となり、staging モードで実行します。
 
-検証処理は Vite preview によるローカル Workers ランタイムを起動します。`index.html`、`noindex` ヘッダー、コミット情報、存在しないページへの 404 応答を検証します。ローカル検証や dry-run ではリモートへのアップロードは行いません。
+検証処理は Vite preview によるローカル Workers ランタイムを起動します。`index.html`、`noindex` ヘッダー、コミット情報、404 ページ（`text/html` と `<main`）を検証します。ローカル検証や dry-run ではリモートへのアップロードは行いません。
 
 ## 手動公開
 
@@ -61,7 +61,7 @@ GitHub Actions → **Deploy staging** → **Run workflow** を開き、`main` �
 
 `CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` はアップロードのステップにだけ渡します。`bun run deploy:staging` は `check:staging-target` で Build Output の mode、Worker 名、`noindex`、コミットを検証します。検証に合格した場合のみ `cf deploy --prebuilt --mode staging` で成果物をアップロードします。
 
-アップロード後にサイトと `deployment.json` のコミットを検証します。検証に失敗した場合、公開先は既に更新されている可能性があります。問題を直して新しいコミットで再実行してください。
+アップロード後にサイト、`deployment.json` のコミット、404 ページを検証します。検証に失敗した場合、公開先は既に更新されている可能性があります。問題を直して新しいコミットで再実行してください。
 
 ローカル検証の成功は Cloudflare アカウント設定やリモート公開の成功を保証しません。認証情報のない環境でワークフローのデプロイを試みないでください。
 

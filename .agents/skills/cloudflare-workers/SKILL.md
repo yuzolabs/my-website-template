@@ -25,7 +25,7 @@ Tools (`cf` and `@cloudflare/vite-plugin`) are 1.0 release candidates (RC) with 
 - `bun run check:staging`:
   - Without target variables: runs local verification in development mode.
   - With any target variable: requires all 4 variables (`CLOUDFLARE_WORKER_STAGING`, `CLOUDFLARE_WORKER_PRODUCTION`, `CLOUDFLARE_WORKERS_SUBDOMAIN`, `STAGING_URL`), running in staging mode.
-  - Builds staging output and spawns local Workers runtime via Vite preview. Verifies HTTP 200, `<main` content, `noindex` header, commit SHA in `deployment.json`, and missing-page 404 (`/__staging_missing_page__`).
+  - Builds staging output and spawns local Workers runtime via Vite preview. Verifies HTTP 200, `<main` content, `noindex` header, commit SHA in `deployment.json`, and missing-page 404 (`/__staging_missing_page__`, `text/html` with `<main`).
   - Local checks and dry-run never upload to Cloudflare.
 - `cloudflare.config.ts` accepts only `--mode development` or `--mode staging`. Implicit mode and `--mode production` are rejected.
 - Prebuilt deployment: `deploy:staging` requires exact matching staging mode (`cf deploy --prebuilt --mode staging`). Development-mode output cannot be published to staging.

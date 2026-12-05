@@ -35,6 +35,7 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 - `site/assets/site.css` は中立の基本スタイルです。`light-dark()` による色のトークン、`clamp()` による文字サイズ、`:focus-visible` や `prefers-reduced-motion` への対応を含みます。
 - 日本語組版（行間・禁則・自動調整）や 40em 程度の行長、ページ間遷移も設定しています。未対応のブラウザでは一部が無視されるだけで表示は崩れません。
 - `site/favicon.svg` はダークモードで色が変わる仮のアイコンです。デザインはサイトごとに置き換え、アクセシビリティと組版の規則は必要に応じて残してください。
+- `site/404.html` は雛形と同じ構造の 404 ページで、`<meta name="robots" content="noindex">` とホームへのリンクを含みます。
 
 ### ビルドと配信の構成
 
@@ -48,7 +49,7 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 - `bun run dev`: `site/` をビルドし、開発モードの Workers ローカル環境を起動します。
 - `bun run build:cloudflare`: `site/` をビルドし、`cf build --mode development` で `.cloudflare/output/v1/` を生成します。
 - `bun run dry-run`: `site/` をビルドし、`cf deploy --dry-run --mode development` でアップロードなしでデプロイを検証します。
-- `bun run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 応答を検証します。リモートへのアップロードは行いません。
+- `bun run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 ページ（`text/html` と `<main`）を検証します。リモートへのアップロードは行いません。
 - `bun run check:staging-target`: staging 向け Build Output の mode、Worker 名、`noindex`、コミット SHA を事前検証します。
 - `bun run deploy:staging`: target を検証した上で、`cf deploy --prebuilt --mode staging` により検証済み成果物をアップロードします。
 - `bun run typecheck`: TypeScript の型を検査します。
@@ -94,7 +95,7 @@ Quality checks と Workers smoke test は独立して並列に実行されます
 CI は追加のリポジトリ secrets や GitHub Environment を必要としません。GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使用しません。
 
 - Quality checks: `bun install --frozen-lockfile` を実行します。続けて `typecheck`、`lint:docs`、`test`、`build` を実行します。権限は `contents: read` のみです。
-- Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、存在しないパスの 404 応答の検証を維持します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
+- Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、404 ページ（`text/html` と `<main`）の検証を維持します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
 - Gitleaks: `gitleaks/gitleaks-action` v3 を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人所有（本リポジトリの `owner.type` は `User` と確認済み）ではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。`GITLEAKS_VERSION` は `.pre-commit-config.yaml` と同じ版を指定しています。
 - Semgrep: pre-commit と同じ版の公式コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
 - zizmor: 公式 Action で pre-commit と同じ版の zizmor を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。
@@ -126,7 +127,7 @@ Environment secrets には次を設定します。
 
 [staging 初期設定と公開手順](docs/staging-deployment.md) に従ってから、`main` の Actions → **Deploy staging** を手動実行してください。自動公開は行いません。
 Actions は型検査・lint・テスト・`bun run check:staging` の成功後に事前ビルド済み成果物をアップロードします。
-アップロード後に公開先の HTTP 応答・`noindex`・コミットを確認します。
+アップロード後に公開先の HTTP 応答・`noindex`・コミット・404 ページを確認します。
 `X-Robots-Tag: noindex, nofollow` は検索避けであり、アクセス制限にはなりません。
 ローカル検証の成功は認証権限やリモート公開の成功を保証しません。
 

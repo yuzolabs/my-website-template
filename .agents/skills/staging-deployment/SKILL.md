@@ -40,7 +40,7 @@ The template build architecture flows as:
   - When no target variables are set, performs local verification in development mode.
   - When any target variable is set, all target variables are required and verified against `staging-target.mjs`.
   - Builds staging assets (`bun run build:staging`, generating `_headers` with `noindex` and `deployment.json` with commit SHA), builds output with `cf`, then spawns a local Workers runtime via Vite preview.
-  - Verifies HTTP 200, `<main` content, `noindex` header, commit SHA match, and missing-page 404 (`/__staging_missing_page__`).
+  - Verifies HTTP 200, `<main` content, `noindex` header, commit SHA match, and missing-page 404 (`/__staging_missing_page__`, `text/html` with `<main`).
   - Local checks and dry-run never upload to Cloudflare.
 - `cloudflare.config.ts` accepts only `--mode development` or `--mode staging`. Implicit mode and `--mode production` are rejected.
 - Local development output cannot be published to staging: `deploy:staging` requires prebuilt output matching staging mode, verified by `check:staging-target`.
@@ -55,7 +55,7 @@ The template build architecture flows as:
    - `bun run typecheck`, `bun run lint:docs`, `bun run test`.
    - `bun run check:staging` with `EXPECTED_COMMIT: ${{ github.sha }}`.
    - `bun run deploy:staging`: runs `check:staging-target` to verify prebuilt output mode, Worker name, commit SHA, and `noindex`, then uploads with `cf deploy --prebuilt --mode staging`.
-   - Post-deployment smoke check against `STAGING_URL` for HTTP 200, `noindex` header, `<main`, and matching commit in `deployment.json`.
+   - Post-deployment smoke check against `STAGING_URL` for HTTP 200, `noindex` header, `<main`, matching commit in `deployment.json`, and 404 page (`<main`).
 4. Local verification success does not prove remote credentials, account permissions, or live URL deployment succeed.
 
 ## References

@@ -38,5 +38,8 @@ await withWorkersRuntime('node', [
   if (missing.status !== 404) {
     throw new Error(`Workers static assets must return 404 for missing pages, received ${missing.status}`);
   }
-  console.log(`PASS Workers local HTTP 200 and missing-page 404; X-Robots-Tag: ${page.headers.get('x-robots-tag')}; commit: ${deployment.commit}`);
+  if (!missing.headers.get('content-type')?.startsWith('text/html') || !missing.body.includes('<main')) {
+    throw new Error(`Missing pages must serve site/404.html, received Content-Type=${missing.headers.get('content-type')} and ${missing.body.length} bytes`);
+  }
+  console.log(`PASS Workers local HTTP 200 and 404 page; X-Robots-Tag: ${page.headers.get('x-robots-tag')}; commit: ${deployment.commit}`);
 });
