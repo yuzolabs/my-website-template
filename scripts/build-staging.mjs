@@ -27,6 +27,22 @@ export function mergeStagingHeaders(siteHeaders) {
   return `${lines.join('\n')}\n`;
 }
 
+/** Header names that the site's own `/*` rule sets, ignoring comments and detach (`!`) lines. */
+export function siteWideHeaderNames(siteHeaders) {
+  const names = [];
+  let inSiteWideRule = false;
+  for (const line of (siteHeaders ?? '').split(/\r?\n/)) {
+    if (line.trim() === '' || line.trimStart().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      inSiteWideRule = line.trim() === '/*';
+      continue;
+    }
+    const match = line.match(/^\s+([A-Za-z0-9-]+):/);
+    if (inSiteWideRule && match) names.push(match[1].toLowerCase());
+  }
+  return names;
+}
+
 export async function writeStagingFiles({ distDir, commit }) {
   if (!/^[a-f0-9]{40}$/.test(commit)) {
     throw new Error('Staging build requires a full commit SHA');

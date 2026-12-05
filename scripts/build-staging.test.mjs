@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { mergeStagingHeaders, stagingHeadersBlock, writeStagingFiles } from './build-staging.mjs';
+import { mergeStagingHeaders, siteWideHeaderNames, stagingHeadersBlock, writeStagingFiles } from './build-staging.mjs';
 
 const commit = 'a'.repeat(40);
 
@@ -61,4 +61,10 @@ test('writeStagingFiles rejects a short commit and a missing index', async () =>
     await rm(path.join(dist, 'index.html'));
     await expect(writeStagingFiles({ distDir: dist, commit })).rejects.toMatchObject({ code: 'ENOENT' });
   });
+});
+
+test('siteWideHeaderNames lists only headers from the /* rule', () => {
+  const site = '# comment\n/*\n  X-Content-Type-Options: nosniff\n  ! Server\n  Referrer-Policy: no-referrer\n\n/assets/*\n  Cache-Control: public\n';
+  expect(siteWideHeaderNames(site)).toEqual(['x-content-type-options', 'referrer-policy']);
+  expect(siteWideHeaderNames('')).toEqual([]);
 });

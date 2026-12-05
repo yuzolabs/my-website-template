@@ -36,6 +36,7 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 - 日本語組版（行間・禁則・自動調整）や 40em 程度の行長、ページ間遷移も設定しています。未対応のブラウザでは一部が無視されるだけで表示は崩れません。
 - `site/favicon.svg` はダークモードで色が変わる仮のアイコンです。デザインはサイトごとに置き換え、アクセシビリティと組版の規則は必要に応じて残してください。
 - `site/404.html` は雛形と同じ構造の 404 ページで、`<meta name="robots" content="noindex">` とホームへのリンクを含みます。
+- `site/_headers` は Workers Static Assets が全ページに付ける既定の応答ヘッダーです。自サイト資源と Speculation Rules のみを許可する CSP や、COOP・Referrer-Policy・Permissions-Policy・nosniff を設定しています。外部オリジンの資源を使う場合は CSP を広げる必要があり、`bun run check:staging` で応答への適用を検証します。
 
 ### ビルドと配信の構成
 
