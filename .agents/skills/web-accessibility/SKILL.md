@@ -60,13 +60,13 @@ Target WCAG 2.2 level AA for all plain HTML pages in `site/` and styles in `site
 
 ### Automated Checks
 
-- `bun run check:site` (`scripts/check-site.mjs`):
+- `pnpm run check:site` (`scripts/check-site.mjs`):
   - Runs `html-validate` (`html-validate:recommended`) on every built HTML file.
   - Opens every page and `404.html` in Playwright Chromium at 360px, 768px, and 1280px in light and dark schemes with reduced motion.
   - Runs axe-core with tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`, and `best-practice`.
   - Fails on console errors, script errors, failed requests, subresources with HTTP >= 400, horizontal overflow, internal links or assets not returning HTTP 200 (404 or 307 redirect; default `htmlHandling` is `auto-trailing-slash`, so link to final URLs like `/` and `/about` instead of `/index.html` or `/about.html`), and `#id` links without a target.
   - Outputs `.site-check/report.json` and `.site-check/screenshots/`.
-- `bun run check:lighthouse`:
+- `pnpm run check:lighthouse`:
   - Runs Lighthouse CI on `dist/` (except `404.html`, 3 runs) with Accessibility floor = 1; outputs reports in `.lighthouseci/reports`.
 
 ### Manual Checks

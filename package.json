@@ -3,25 +3,25 @@
   "private": true,
   "description": "Static site template",
   "type": "module",
-  "packageManager": "bun@1.4.5",
+  "packageManager": "pnpm@12.24.0",
   "engines": {
     "node": "^22.23.0 || ^24.22.0 || ^26.12.0"
   },
   "scripts": {
-    "build": "bun scripts/build.mjs",
-    "build:staging": "bun scripts/build-staging.mjs",
-    "dev": "bun run build && cf dev --mode development",
-    "build:cloudflare": "bun run build && cf build --mode development",
+    "build": "node scripts/build.mjs",
+    "build:staging": "node scripts/build-staging.mjs",
+    "dev": "pnpm run build && cf dev --mode development",
+    "build:cloudflare": "pnpm run build && cf build --mode development",
     "check:lighthouse": "node scripts/check-lighthouse.mjs",
     "check:site": "node scripts/check-site.mjs",
-    "check:staging": "bun run build:staging && node scripts/check-staging.mjs",
+    "check:staging": "pnpm run build:staging && node scripts/check-staging.mjs",
     "check:staging-target": "node scripts/check-staging-target.mjs",
     "deploy:preview": "node scripts/deploy-preview.mjs",
-    "deploy:staging": "bun run check:staging-target && cf deploy --prebuilt --mode staging",
-    "dry-run": "bun run build && cf deploy --dry-run --mode development",
+    "deploy:staging": "pnpm run check:staging-target && cf deploy --prebuilt --mode staging",
+    "dry-run": "pnpm run build && cf deploy --dry-run --mode development",
     "typecheck": "tsc --noEmit",
     "lint:docs": "textlint README.md AGENTS.md \"docs/**/*.md\"",
-    "test": "bun test"
+    "test": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -32,9 +32,11 @@
     "html-validate": "11.23.0",
     "markdownlint-cli2": "0.24.2",
     "playwright": "1.65.1",
+    "semver": "7.8.6",
     "textlint": "^16.1.3",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "typescript": "7.0.2",
-    "vite": "8.4.0"
+    "vite": "8.4.0",
+    "yaml": "2.9.1"
   }
 }

@@ -142,8 +142,8 @@ async function inspectPage(browser, runtime, origin, route, expectedStatus, find
 }
 
 export async function checkSite() {
-  execFileSync('bun', ['run', 'build'], { stdio: 'inherit' });
-  execFileSync('node', ['node_modules/.bin/cf', 'build', '--mode', 'development'], { stdio: 'inherit' });
+  execFileSync('pnpm', ['run', 'build'], { stdio: 'inherit' });
+  execFileSync('node_modules/.bin/cf', ['build', '--mode', 'development'], { stdio: 'inherit' });
   await rm(outputDir, { recursive: true, force: true });
   await mkdir(path.join(outputDir, 'screenshots'), { recursive: true });
 
@@ -159,8 +159,8 @@ export async function checkSite() {
   const { chromium } = await import('playwright');
   const port = await reserveLocalPort();
   const origin = `http://127.0.0.1:${port}`;
-  await withWorkersRuntime('node', [
-    'node_modules/.bin/vite', 'preview', '--mode', 'development', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
+  await withWorkersRuntime('node_modules/.bin/vite', [
+    'preview', '--mode', 'development', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
   ], async (runtime) => {
     await runtime.waitForHttp(origin);
     const browser = await chromium.launch();

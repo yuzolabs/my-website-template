@@ -8,21 +8,21 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 
 ## 始める
 
-動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。`cf` は公式に Bun ランタイムをサポートしていないため、Bun は依存の導入とスクリプト実行、テストに使います。スクリプトから呼び出される `cf` 自体は実行ファイルの `#!/usr/bin/env node` により Node.js で動作します。
+動作環境として `.nvmrc` で指定したバージョンの Node.js と、`package.json` の `packageManager` で指定したバージョンの pnpm が必要です。依存関係の導入とスクリプトの呼び出しには pnpm を使い、ビルド・検証スクリプト・テスト・`cf` は Node.js 上で動作します。
 
 1. このリポジトリの **Use this template** から新しいリポジトリを作成します。
 2. `site/index.html` の仮の文言とメタ情報を置き換え、`site/assets/site.css` のトークンとレイアウトをサイトのデザインに置き換えます。必要な画像なども `site/` に配置します。
 3. 次のコマンドで依存関係を導入し、検証とローカル配信を確認します。
 
    ```bash
-   bun install --frozen-lockfile
+   pnpm install --frozen-lockfile
    node_modules/.bin/playwright install chromium
-   bun run lint:docs
-   bun run typecheck
-   bun run test
-   bun run build
-   bun run check:site
-   bun run check:staging
+   pnpm run lint:docs
+   pnpm run typecheck
+   pnpm run test
+   pnpm run build
+   pnpm run check:site
+   pnpm run check:staging
    ```
 
 ### サイト雛形
@@ -33,31 +33,31 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 - 日本語組版（行間・禁則・自動調整）や 40em 程度の行長、ページ間遷移も設定しています。未対応のブラウザでは一部が無視されるだけで表示は崩れません。
 - `site/favicon.svg` はダークモードで色が変わる仮のアイコンです。デザインはサイトごとに置き換え、アクセシビリティと組版の規則は必要に応じて残してください。
 - `site/404.html` は雛形と同じ構造の 404 ページで、`<meta name="robots" content="noindex">` とホームへのリンクを含みます。
-- `site/_headers` は Workers Static Assets が全ページに付ける既定の応答ヘッダーです。自サイト資源と Speculation Rules のみを許可する CSP や、COOP・Referrer-Policy・Permissions-Policy・nosniff を設定しています。外部オリジンの資源を使う場合は CSP を広げる必要があり、`bun run check:staging` で応答への適用を検証します。
+- `site/_headers` は Workers Static Assets が全ページに付ける既定の応答ヘッダーです。自サイト資源と Speculation Rules のみを許可する CSP や、COOP・Referrer-Policy・Permissions-Policy・nosniff を設定しています。外部オリジンの資源を使う場合は CSP を広げる必要があり、`pnpm run check:staging` で応答への適用を検証します。
 - `site/robots.txt` は全クローラーを許可し、`Content-Signal: search=yes, ai-train=no` で検索可・AI 学習不可を示します。利用方針に合わせて値を変えてください。
 - `site/sitemap.xml` は仮の URL 1 件のみを含み、`site/llms.txt` は AI エージェント向けにサイト概要とページ一覧を示す雛形です。3 ファイルとも公開前に `https://example.com` を本番 URL へ置き換えてください（staging は `X-Robots-Tag: noindex` で検索対象外です）。
 
 ### ビルドと配信の構成
 
-ソース `site/` は `bun run build` により `dist/` へ出力されます。
+ソース `site/` は `pnpm run build` により `dist/` へ出力されます。
 Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて Build Output である `.cloudflare/output/v1/` を生成します。`cf` 自身は package のビルドスクリプトを実行しません。
-`bun run dev` は `site/` を一度ビルドした後に `cf dev --mode development` を起動します。ソース `site/` の編集時には再ビルドと再起動が必要です（ソースの HMR は提供されません）。`dist/` や `.cloudflare/` は Git 管理しません。`site/_headers` に書いた規則は staging でも維持されます。staging 向けビルドでは、既存の規則を残したまま `noindex` と `no-store` のヘッダーが追加されます。
+`pnpm run dev` は `site/` を一度ビルドした後に `cf dev --mode development` を起動します。ソース `site/` の編集時には再ビルドと再起動が必要です（ソースの HMR は提供されません）。`dist/` や `.cloudflare/` は Git 管理しません。`site/_headers` に書いた規則は staging でも維持されます。staging 向けビルドでは、既存の規則を残したまま `noindex` と `no-store` のヘッダーが追加されます。
 
 ### 利用可能なスクリプト
 
-- `bun run build`: `site/` を `dist/` に出力します。
-- `bun run dev`: `site/` をビルドし、開発モードの Workers ローカル環境を起動します。
-- `bun run build:cloudflare`: `site/` をビルドし、`cf build --mode development` で `.cloudflare/output/v1/` を生成します。
-- `bun run dry-run`: `site/` をビルドし、`cf deploy --dry-run --mode development` でアップロードなしでデプロイを検証します。
-- `bun run check:site`: `scripts/check-site.mjs` を Node.js で実行し、サイト品質を検査します。`site/` をビルドし、`cf build --mode development` の後にローカル Workers ランタイム（Vite preview）を起動します。認証情報は不要で、リモートへのアップロードは行いません。初回は `node_modules/.bin/playwright install chromium` でブラウザを導入します。Linux で依存ライブラリも入れる場合は `--with-deps` を付けます。`html-validate`（`.htmlvalidate.json`、`html-validate:recommended`）で `dist/` の全 HTML の重複 ID や不正な入れ子などを検証します。Playwright の Chromium で全ページと 404 ページを開きます。3 つの画面幅（360px・768px・1280px）×ライト／ダークで表示します。axe-core によるアクセシビリティ検査（WCAG 2.0/2.1/2.2 の A・AA と best-practice）を行います。コンソールエラー、スクリプトエラー、失敗したリクエスト、400 以上のサブリソース、横方向のはみ出しを検査します。内部リンクと参照資源が HTTP 200 を返すこと（404 や 307 リダイレクトは失敗）を確認します。ページ内リンク（`#id`）の参照先が存在することも確認します。リダイレクトする URL ではなく最終的な URL にリンクする必要があります。失敗項目は一覧で表示し、終了コード 1 で終わります。`https://example.com` の仮の URL が残るファイルは警告として表示し、失敗にはしません。結果は `.site-check/`（`report.json` と `screenshots/` 以下の PNG）に出力し、Git 管理しません。AI エージェントや人がスクリーンショットで見た目を確認できます。
-- `bun run check:lighthouse`: `scripts/check-lighthouse.mjs` を実行します。`site/` を `dist/` にビルドし、Lighthouse CI（`@lhci/cli`、設定は `lighthouserc.json`）で計測します。対象は `dist/` の HTML（`404.html` を除く）で、各ページを 3 回ずつ計測します。ブラウザは Playwright が導入した Chromium を使います（環境変数 `CHROME_PATH` があればそちらを優先）。基準は Performance 0.9 以上、Accessibility 1.0、Best Practices 0.95 以上、SEO 0.9 以上です。満たさない場合は終了コード 1 になります。計測は Lighthouse CI 内蔵の静的サーバーで行うため、Workers Static Assets の `_headers` は適用されません。ヘッダーの検証は `check:staging` と `check:site` が担います。計測値は実行環境で変動するため、基準は余裕を持たせています。レポートは `.lighthouseci/reports` に出力し、`.lighthouseci/` は Git 管理しません。
-- `bun run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 ページ（`text/html` と `<main`）を検証します。リモートへのアップロードは行いません。
-- `bun run check:staging-target`: staging 向け Build Output の mode、Worker 名、`noindex`、コミット SHA を事前検証します。
-- `bun run deploy:staging`: target を検証した上で、`cf deploy --prebuilt --mode staging` により検証済み成果物をアップロードします。
-- `bun run deploy:preview`: staging 向けビルドを検証し、Worker Preview を公開します。認証情報と 5 つの環境変数（staging の 4 変数と `PREVIEW_NAME`）が必要で、通常は CI から実行します。
-- `bun run typecheck`: TypeScript の型を検査します。
-- `bun run test`: 単体テストを実行します。
-- `bun run lint:docs`: textlint でドキュメントを検査します。
+- `pnpm run build`: `site/` を `dist/` に出力します。
+- `pnpm run dev`: `site/` をビルドし、開発モードの Workers ローカル環境を起動します。
+- `pnpm run build:cloudflare`: `site/` をビルドし、`cf build --mode development` で `.cloudflare/output/v1/` を生成します。
+- `pnpm run dry-run`: `site/` をビルドし、`cf deploy --dry-run --mode development` でアップロードなしでデプロイを検証します。
+- `pnpm run check:site`: `scripts/check-site.mjs` を Node.js で実行し、サイト品質を検査します。`site/` をビルドし、`cf build --mode development` の後にローカル Workers ランタイム（Vite preview）を起動します。認証情報は不要で、リモートへのアップロードは行いません。初回は `node_modules/.bin/playwright install chromium` でブラウザを導入します。Linux で依存ライブラリも入れる場合は `--with-deps` を付けます。`html-validate`（`.htmlvalidate.json`、`html-validate:recommended`）で `dist/` の全 HTML の重複 ID や不正な入れ子などを検証します。Playwright の Chromium で全ページと 404 ページを開きます。3 つの画面幅（360px・768px・1280px）×ライト／ダークで表示します。axe-core によるアクセシビリティ検査（WCAG 2.0/2.1/2.2 の A・AA と best-practice）を行います。コンソールエラー、スクリプトエラー、失敗したリクエスト、400 以上のサブリソース、横方向のはみ出しを検査します。内部リンクと参照資源が HTTP 200 を返すこと（404 や 307 リダイレクトは失敗）を確認します。ページ内リンク（`#id`）の参照先が存在することも確認します。リダイレクトする URL ではなく最終的な URL にリンクする必要があります。失敗項目は一覧で表示し、終了コード 1 で終わります。`https://example.com` の仮の URL が残るファイルは警告として表示し、失敗にはしません。結果は `.site-check/`（`report.json` と `screenshots/` 以下の PNG）に出力し、Git 管理しません。AI エージェントや人がスクリーンショットで見た目を確認できます。
+- `pnpm run check:lighthouse`: `scripts/check-lighthouse.mjs` を実行します。`site/` を `dist/` にビルドし、Lighthouse CI（`@lhci/cli`、設定は `lighthouserc.json`）で計測します。対象は `dist/` の HTML（`404.html` を除く）で、各ページを 3 回ずつ計測します。ブラウザは Playwright が導入した Chromium を使います（環境変数 `CHROME_PATH` があればそちらを優先）。基準は Performance 0.9 以上、Accessibility 1.0、Best Practices 0.95 以上、SEO 0.9 以上です。満たさない場合は終了コード 1 になります。計測は Lighthouse CI 内蔵の静的サーバーで行うため、Workers Static Assets の `_headers` は適用されません。ヘッダーの検証は `check:staging` と `check:site` が担います。計測値は実行環境で変動するため、基準は余裕を持たせています。レポートは `.lighthouseci/reports` に出力し、`.lighthouseci/` は Git 管理しません。
+- `pnpm run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 ページ（`text/html` と `<main`）を検証します。リモートへのアップロードは行いません。
+- `pnpm run check:staging-target`: staging 向け Build Output の mode、Worker 名、`noindex`、コミット SHA を事前検証します。
+- `pnpm run deploy:staging`: target を検証した上で、`cf deploy --prebuilt --mode staging` により検証済み成果物をアップロードします。
+- `pnpm run deploy:preview`: staging 向けビルドを検証し、Worker Preview を公開します。認証情報と 5 つの環境変数（staging の 4 変数と `PREVIEW_NAME`）が必要で、通常は CI から実行します。
+- `pnpm run typecheck`: TypeScript の型を検査します。
+- `pnpm run test`: 単体テストを実行します。
+- `pnpm run lint:docs`: textlint でドキュメントを検査します。
 
 ## AI コーディング
 
@@ -79,11 +79,11 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 - [Web performance](.agents/skills/web-performance/SKILL.md): Core Web Vitals、画像とフォント、Speculation Rules、Workers Static Assets のキャッシュ。
 - [Site metadata](.agents/skills/site-metadata/SKILL.md): head のメタ情報、OGP、アイコン、robots.txt、sitemap.xml、llms.txt、構造化データ。
 
-英語のスキルはいずれも `bun run check:site` と `bun run check:lighthouse` の結果で確認する前提です。
+英語のスキルはいずれも `pnpm run check:site` と `pnpm run check:lighthouse` の結果で確認する前提です。
 
 ## 検査と CI
 
-- `bun run lint:docs` は、README、AGENTS.md、`docs/` の日本語 Markdown を textlint で検査します。
+- `pnpm run lint:docs` は、README、AGENTS.md、`docs/` の日本語 Markdown を textlint で検査します。
 - [prek](https://github.com/j178/prek) で、YAML・JSON・TOML、空白、秘密鍵、`main` への直接コミット禁止の pre-commit フックを設定できます。Gitleaks、Semgrep、zizmor も実行できます。
 - GitHub Actions の CI は 7 つの独立ジョブを実行します。対象は Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor です。
 - CI は GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使いません。

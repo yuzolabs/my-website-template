@@ -36,15 +36,13 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        with:
-          bun-version-file: package.json
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - name: Confirm the staging Worker and preview name
         run: node --input-type=module -e 'import { getPreviewTarget } from "./scripts/staging-target.mjs"; getPreviewTarget();'
-      - run: bun install --frozen-lockfile
-      - run: bun run typecheck
-      - run: bun run test
-      - run: bun run check:staging
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run typecheck
+      - run: pnpm run test
+      - run: pnpm run check:staging
         env:
           EXPECTED_COMMIT: ${{ github.sha }}
       - name: Deploy verified static files as a Worker Preview
@@ -57,7 +55,7 @@ jobs:
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set the preview Environment secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the preview Environment secret}"
-          bun run deploy:preview
+          pnpm run deploy:preview
       - name: Verify the preview and build commit
         shell: bash
         env:

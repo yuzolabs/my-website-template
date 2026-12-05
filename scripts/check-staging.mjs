@@ -8,12 +8,12 @@ const hasRemoteTarget = ['CLOUDFLARE_WORKER_STAGING', 'CLOUDFLARE_WORKER_PRODUCT
   .some((key) => process.env[key] !== undefined);
 if (hasRemoteTarget) getStagingTarget();
 const mode = hasRemoteTarget ? 'staging' : 'development';
-execFileSync('node', ['node_modules/.bin/cf', 'build', '--mode', mode], { stdio: 'inherit' });
+execFileSync('node_modules/.bin/cf', ['build', '--mode', mode], { stdio: 'inherit' });
 
 const port = await reserveLocalPort();
 
-await withWorkersRuntime('node', [
-  'node_modules/.bin/vite', 'preview', '--mode', mode, '--host', '127.0.0.1', '--port', String(port), '--strictPort',
+await withWorkersRuntime('node_modules/.bin/vite', [
+  'preview', '--mode', mode, '--host', '127.0.0.1', '--port', String(port), '--strictPort',
 ], async (runtime) => {
   const origin = `http://127.0.0.1:${port}`;
   await runtime.waitForHttp(origin);

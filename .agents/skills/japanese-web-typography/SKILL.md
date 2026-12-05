@@ -54,12 +54,12 @@ Support tiers below come from `web-features` 3.49.0 (published 2026-12-03), whic
 
 - Japanese fonts have no true italics; avoid `font-style: italic` (synthesized oblique). Use weight, color, or `text-emphasis` (Widely available) for emphasis marks.
 - Use `<ruby>` (Widely available) for readings; `ruby-align` is Newly available.
-- `writing-mode: vertical-rl`, `text-orientation`, and `text-combine-upright` are Widely available. Test vertical writing with `bun run check:site` screenshots, since horizontal overflow checks assume horizontal pages.
+- `writing-mode: vertical-rl`, `text-orientation`, and `text-combine-upright` are Widely available. Test vertical writing with `pnpm run check:site` screenshots, since horizontal overflow checks assume horizontal pages.
 - `hanging-punctuation` is Safari only (26.5+); do not rely on it.
 - Do not put text in images; real text scales, translates, and is searchable.
 
 ## Verification
 
-- Run `bun run check:site` (runs html-validate, axe, console-error, overflow, and link checks with screenshots at 360/768/1280px in light and dark) and inspect the 360px screenshots for mobile line breaks.
-- Run `bun run check:lighthouse` to enforce Lighthouse score floors.
-- Run `bun run lint:docs` to run textlint on Japanese prose in Markdown (covers README, AGENTS.md, and docs only; HTML copy is not linted).
+- Run `pnpm run check:site` (runs html-validate, axe, console-error, overflow, and link checks with screenshots at 360/768/1280px in light and dark) and inspect the 360px screenshots for mobile line breaks.
+- Run `pnpm run check:lighthouse` to enforce Lighthouse score floors.
+- Run `pnpm run lint:docs` to run textlint on Japanese prose in Markdown (covers README, AGENTS.md, and docs only; HTML copy is not linted).

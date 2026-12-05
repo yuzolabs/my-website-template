@@ -13,8 +13,8 @@ if (!readFileSync('dist/_headers', 'utf8').includes('X-Robots-Tag: noindex, nofo
   throw new Error('Preview assets require noindex headers');
 }
 
-const output = execFileSync('node', [
-  'node_modules/.bin/cf', 'previews', 'deploy', '--mode', 'staging', '--preview-name', target.previewName,
+const output = execFileSync('node_modules/.bin/cf', [
+  'previews', 'deploy', '--mode', 'staging', '--preview-name', target.previewName,
 ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
 process.stdout.write(output);
 const url = previewUrlFromDeployOutput(output, target);

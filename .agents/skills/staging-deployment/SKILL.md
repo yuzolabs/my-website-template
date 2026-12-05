@@ -15,11 +15,11 @@ Use this checklist for staging and PR preview deployments. Follow the `cloudflar
 
 ## Pre-deploy verification
 
-- Run `bun run check:staging` before deploying:
+- Run `pnpm run check:staging` before deploying:
   - Without target variables: checks a development build locally.
   - With any target variable: requires all four target variables and builds in staging mode.
   - Verifies HTTP 200 with `<main`, `noindex`, that `site/_headers` `/*` headers survive, `deployment.json` commit, and that a missing path returns the 404 page (`text/html` with `<main`). Never uploads.
-- `bun run deploy:staging` runs `check:staging-target` (verifying Build Output mode `staging`, `isPreview: false`, Worker name, commit, and `noindex`) and then `cf deploy --prebuilt --mode staging`. Development or preview Build Output cannot be deployed to staging.
+- `pnpm run deploy:staging` runs `check:staging-target` (verifying Build Output mode `staging`, `isPreview: false`, Worker name, commit, and `noindex`) and then `cf deploy --prebuilt --mode staging`. Development or preview Build Output cannot be deployed to staging.
 
 ## Manual staging deploy
 

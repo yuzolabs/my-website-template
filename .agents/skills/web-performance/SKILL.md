@@ -55,8 +55,8 @@ Lab tools (Lighthouse) do not measure INP; field data comes from real users (for
 
 ## Measurement and Verification
 
-- `bun run check:lighthouse`: runs Lighthouse CI on `dist/` (except `404.html`, 3 runs) with floors Performance >= 0.9, Accessibility = 1, Best Practices >= 0.95, and SEO >= 0.9; outputs reports in `.lighthouseci/reports`. Its static server does not apply `site/_headers`.
-- `bun run check:site` (`scripts/check-site.mjs`): verifies HTML, console/script errors, failed requests, subresources with HTTP >= 400, and internal links/assets returning HTTP 200; outputs `.site-check/report.json` and `.site-check/screenshots/`.
+- `pnpm run check:lighthouse`: runs Lighthouse CI on `dist/` (except `404.html`, 3 runs) with floors Performance >= 0.9, Accessibility = 1, Best Practices >= 0.95, and SEO >= 0.9; outputs reports in `.lighthouseci/reports`. Its static server does not apply `site/_headers`.
+- `pnpm run check:site` (`scripts/check-site.mjs`): verifies HTML, console/script errors, failed requests, subresources with HTTP >= 400, and internal links/assets returning HTTP 200; outputs `.site-check/report.json` and `.site-check/screenshots/`.
 - Use the Chrome DevTools Performance panel for lab profiling and field data for real-user metrics.
 - Cloudflare's official `web-perf` Agent Skill (https://github.com/cloudflare/skills/tree/main/skills/web-perf) covers audits with Chrome DevTools MCP.
 

@@ -38,13 +38,13 @@ staging は公開 URL です。`X-Robots-Tag: noindex, nofollow` は検索エン
 全体のコマンド一覧は [README の「始める」](../README.md#始める) を参照してください。staging に関係する検証は次のコマンドで行います。
 
 ```bash
-bun run check:staging
-bun run dry-run
+pnpm run check:staging
+pnpm run dry-run
 ```
 
-`bun run dry-run` は `cf deploy --dry-run --mode development` を実行し、アップロードなしでデプロイを検証します。
+`pnpm run dry-run` は `cf deploy --dry-run --mode development` を実行し、アップロードなしでデプロイを検証します。
 
-通常の `bun run build` には staging 用の `_headers` と `deployment.json` は含まれません。`bun run check:staging` は staging 向け生成物を用意してビルドします。`site/_headers` の規則を残したまま staging 用の `X-Robots-Tag: noindex, nofollow` と `Cache-Control: no-store` を追加します。`/*` の規則が既にある場合は、新しい規則を増やさずその規則の中へ追記します。同じヘッダー名がある場合は値がカンマで連結されるため、staging では `no-store` が含まれキャッシュされません。なお、Workers Static Assets の既定値は `public, max-age=0, must-revalidate` で、ETag で再検証されます。環境変数の有無に応じて次の動作になります。
+通常の `pnpm run build` には staging 用の `_headers` と `deployment.json` は含まれません。`pnpm run check:staging` は staging 向け生成物を用意してビルドします。`site/_headers` の規則を残したまま staging 用の `X-Robots-Tag: noindex, nofollow` と `Cache-Control: no-store` を追加します。`/*` の規則が既にある場合は、新しい規則を増やさずその規則の中へ追記します。同じヘッダー名がある場合は値がカンマで連結されるため、staging では `no-store` が含まれキャッシュされません。なお、Workers Static Assets の既定値は `public, max-age=0, must-revalidate` で、ETag で再検証されます。環境変数の有無に応じて次の動作になります。
 
 - target 環境変数が未指定の場合: development モードとしてローカルで検証します。
 - target 環境変数を指定した場合: 4 つの変数がすべて必須となり、staging モードで実行します。
@@ -55,7 +55,7 @@ bun run dry-run
 
 GitHub Actions → **Deploy staging** → **Run workflow** を開き、`main` を選びます。ジョブは Worker 名が本番と異なり、設定 URL が固定 URL と一致することを確認します。型検査、lint、テスト、ローカル Workers 検査が通るまで公開しません。
 
-`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` はアップロードのステップにだけ渡します。`bun run deploy:staging` は `check:staging-target` で Build Output の mode、Worker 名、`noindex`、コミットを検証します。検証に合格した場合のみ `cf deploy --prebuilt --mode staging` で成果物をアップロードします。
+`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` はアップロードのステップにだけ渡します。`pnpm run deploy:staging` は `check:staging-target` で Build Output の mode、Worker 名、`noindex`、コミットを検証します。検証に合格した場合のみ `cf deploy --prebuilt --mode staging` で成果物をアップロードします。
 
 アップロード後にサイト、`deployment.json` のコミット、404 ページを検証します。検証に失敗した場合、公開先は既に更新されている可能性があります。問題を直して新しいコミットで再実行してください。
 
@@ -73,7 +73,7 @@ GitHub の Environment `preview` を使用します。`staging` と同じ 4 つ�
 
 プレビュー名は `pr-<PR 番号>` です。URL は `https://pr-<番号>-<staging Worker 名>.<アカウントのサブドメイン>.workers.dev` となります。プレビュー名と Worker 名を合わせて 63 文字以内である必要があります。
 
-ジョブは型検査、テスト、`bun run check:staging`（`EXPECTED_COMMIT` に PR のマージコミット）を通した後、`bun run deploy:preview` を実行します。`scripts/deploy-preview.mjs` は `dist/` が今のコミットの staging ビルドで `noindex` を含むことを確認します。その後 `cf previews deploy --mode staging --preview-name pr-<番号>` を実行します。出力の JSON から workers.dev の Preview URL を取り出し、staging Worker のものか検証します。
+ジョブは型検査とテストに加え、`EXPECTED_COMMIT` に PR のマージコミットを指定して `pnpm run check:staging` を実行します。これらを通過した後、`pnpm run deploy:preview` を実行します。`scripts/deploy-preview.mjs` は `dist/` が今のコミットの staging ビルドで `noindex` を含むことを確認します。その後 `cf previews deploy --mode staging --preview-name pr-<番号>` を実行します。出力の JSON から workers.dev の Preview URL を取り出し、staging Worker のものか検証します。
 
 公開後に Preview URL の HTTP 応答、`X-Robots-Tag` の `noindex`、`<main`、404 ページ、`deployment.json` のコミットを確認します。URL はジョブの概要（Step Summary）と Environment の URL として PR に表示します。
 
