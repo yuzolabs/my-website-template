@@ -16,7 +16,7 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。`cf` は公式に Bun ランタイムをサポートしていないため、Bun は依存の導入とスクリプト実行、テストに使います。スクリプトから呼び出される `cf` 自体は実行ファイルの `#!/usr/bin/env node` により Node.js で動作します。
 
 1. テンプレート設定を有効にした GitHub リポジトリの **Use this template** から新しいリポジトリを作成します。
-2. `site/index.html` を編集し、必要な画像や CSS は `site/` に配置します。
+2. `site/index.html` の仮の文言とメタ情報を置き換え、`site/assets/site.css` のトークンとレイアウトをサイトのデザインに置き換えます。必要な画像なども `site/` に配置します。
 3. 次のコマンドで依存関係を導入し、検証とローカル配信を確認します。
 
    ```bash
@@ -27,6 +27,14 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
    bun run build
    bun run check:staging
    ```
+
+### サイト雛形
+
+- `site/index.html` は `lang="ja"` で、skip link・`<header>`・`<main id="main">`・`<footer>` を備えます。仮の文言やメタ情報、Speculation Rules を含みます。
+- `og:url` と `og:image` は絶対 URL が必要なため含めていません。公開先に合わせて追加してください。
+- `site/assets/site.css` は中立の基本スタイルです。`light-dark()` による色のトークン、`clamp()` による文字サイズ、`:focus-visible` や `prefers-reduced-motion` への対応を含みます。
+- 日本語組版（行間・禁則・自動調整）や 40em 程度の行長、ページ間遷移も設定しています。未対応のブラウザでは一部が無視されるだけで表示は崩れません。
+- `site/favicon.svg` はダークモードで色が変わる仮のアイコンです。デザインはサイトごとに置き換え、アクセシビリティと組版の規則は必要に応じて残してください。
 
 ### ビルドと配信の構成
 

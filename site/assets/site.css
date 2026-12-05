@@ -1,0 +1,198 @@
+/*
+  Baseline styles: a neutral quality floor, not a visual identity.
+  Replace the tokens and layout with the site's own design; keep the
+  accessibility and typography rules unless the design replaces them.
+*/
+
+@layer reset, tokens, base, layout;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  * {
+    margin: 0;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  img,
+  picture,
+  svg,
+  video,
+  canvas {
+    display: block;
+    max-inline-size: 100%;
+    block-size: auto;
+  }
+
+  input,
+  button,
+  textarea,
+  select {
+    font: inherit;
+  }
+}
+
+@layer tokens {
+  :root {
+    color-scheme: light dark;
+
+    --color-text: light-dark(#1f2328, #e6e8eb);
+    --color-muted: light-dark(#59636e, #a3acb6);
+    --color-surface: light-dark(#ffffff, #16181b);
+    --color-border: light-dark(#d1d9e0, #3d444d);
+    --color-link: light-dark(#0b57d0, #8ab4f8);
+    --color-focus: light-dark(#0b57d0, #8ab4f8);
+
+    --font-body: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
+      "BIZ UDPGothic", "Yu Gothic", Meiryo, system-ui, sans-serif;
+
+    /* Fluid type scale: 16px at 360px wide to 18px at 1280px wide. */
+    --step-0: clamp(1rem, 0.95rem + 0.22vw, 1.125rem);
+    --step-1: clamp(1.25rem, 1.15rem + 0.43vw, 1.5rem);
+    --step-2: clamp(1.5rem, 1.3rem + 0.87vw, 2rem);
+
+    --space-s: 0.75rem;
+    --space-m: 1.5rem;
+    --space-l: 3rem;
+
+    /* Japanese body text reads best at roughly 35-45 full-width characters. */
+    --measure: 40em;
+  }
+}
+
+@layer base {
+  html {
+    scroll-padding-block-start: var(--space-l);
+  }
+
+  body {
+    min-block-size: 100dvh;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: var(--step-0);
+    line-height: 1.8;
+    letter-spacing: 0;
+    line-break: strict;
+    overflow-wrap: anywhere;
+    text-spacing-trim: normal;
+    text-autospace: normal;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.4;
+    text-wrap: balance;
+    word-break: auto-phrase;
+  }
+
+  h1 {
+    font-size: var(--step-2);
+  }
+
+  h2 {
+    font-size: var(--step-1);
+  }
+
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--color-link);
+    text-underline-offset: 0.2em;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+
+  .skip-link {
+    position: absolute;
+    inset-block-start: var(--space-s);
+    inset-inline-start: var(--space-s);
+    padding: var(--space-s);
+    background: var(--color-surface);
+    color: var(--color-link);
+    translate: 0 -200%;
+  }
+
+  .skip-link:focus-visible {
+    translate: 0 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition {
+      navigation: auto;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer layout {
+  .site-header,
+  .site-footer,
+  main {
+    margin-inline: auto;
+    padding-inline: var(--space-m);
+    max-inline-size: calc(var(--measure) + 2 * var(--space-m));
+  }
+
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s) var(--space-m);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-m);
+  }
+
+  .site-header ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-s);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Keep pointer targets at least 24px tall (WCAG 2.2 target size). */
+  .site-header a {
+    display: inline-block;
+    min-block-size: 24px;
+  }
+
+  main {
+    padding-block: var(--space-l);
+  }
+
+  main > * + * {
+    margin-block-start: var(--space-m);
+  }
+
+  .site-footer {
+    padding-block: var(--space-m);
+    border-block-start: 1px solid var(--color-border);
+    color: var(--color-muted);
+  }
+}
