@@ -6,8 +6,19 @@ import { parse as parseYaml } from 'yaml';
 const rootUrl = new URL('../', import.meta.url);
 const readRepositoryFile = (file) => readFileSync(new URL(file, rootUrl), 'utf8');
 const ci = parseYaml(readRepositoryFile('.github/workflows/ci.yml'));
+const actionsLock = parseYaml(readRepositoryFile('.github/workflows/actions.lock'));
 const prek = parseYaml(readRepositoryFile('.pre-commit-config.yaml'));
 const hooks = prek.repos.flatMap((repo) => repo.hooks);
+const workflowActionUses = readdirSync(new URL('.github/workflows/', rootUrl))
+  .filter((name) => name.endsWith('.yml'))
+  .map((name) => {
+    const path = `.github/workflows/${name}`;
+    const workflow = parseYaml(readRepositoryFile(path));
+    const uses = Object.values(workflow.jobs)
+      .flatMap((job) => [job.uses, ...(job.steps ?? []).map((step) => step.uses)])
+      .filter(Boolean);
+    return { path, uses };
+  });
 
 function hookRunsAtStage(hook, stage) {
   return (hook.stages ?? prek.default_stages).includes(stage);
@@ -27,7 +38,6 @@ test('PR CI runs on main without deployment credentials or write permissions', (
     assert.equal(Object.values(job.permissions).every((permission) => permission === 'read'), true);
     assert.equal('environment' in job, false);
     for (const step of job.steps) {
-      if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/);
       if (step.uses?.startsWith('actions/checkout@')) {
         assert.equal(step.with['persist-credentials'], false);
       }
@@ -204,8 +214,68 @@ test('preview deployments are opt-in, same-repository only, and verified before 
   job.steps.forEach((step, index) => {
     const usesSecrets = JSON.stringify(step).includes('secrets.');
     assert.deepEqual({ index, usesSecrets }, { index, usesSecrets: index === deployIndex });
-    if (step.uses) assert.match(step.uses, /@[a-f0-9]{40}$/);
   });
+});
+
+// Offline counterpart of `gh actions-lock --verify-local`: the Lockfile CI job
+// additionally checks the locked commits against upstream.
+test('every workflow action reference is recorded in actions.lock by release tag', () => {
+  for (const { path, uses } of workflowActionUses) {
+    if (uses.length === 0) continue;
+    assert.deepEqual(new Set(actionsLock.workflows[path]), new Set(uses), `${path} differs from actions.lock`);
+    for (const ref of uses) {
+      assert.doesNotMatch(ref, /@[a-f0-9]{40}$/, `${ref} pins a bare commit instead of a release tag`);
+    }
+  }
+  const paths = workflowActionUses.map(({ path }) => path);
+  for (const path of Object.keys(actionsLock.workflows)) {
+    assert.ok(paths.includes(path), `actions.lock records a workflow that does not exist: ${path}`);
+  }
+});
+
+test('every locked action resolves to a full commit and records its repository identity', () => {
+  const reached = new Set();
+  const visit = (key) => {
+    if (reached.has(key)) return;
+    reached.add(key);
+    const entry = actionsLock.dependencies[key];
+    assert.ok(entry, `actions.lock has no dependency entry for ${key}`);
+    assert.match(entry.commit, /^sha1-[a-f0-9]{40}$/, `${key} has no locked commit`);
+    assert.equal(Number.isInteger(entry.owner_id) && entry.owner_id > 0, true, `${key} has no owner_id`);
+    assert.equal(Number.isInteger(entry.repo_id) && entry.repo_id > 0, true, `${key} has no repo_id`);
+    const ref = key.slice(key.lastIndexOf('@') + 1);
+    assert.ok(ref === entry.ref || ref === entry.commit.slice('sha1-'.length), `${key} matches neither its tag nor its commit`);
+    for (const nested of entry.uses ?? []) visit(nested);
+  };
+  for (const deps of Object.values(actionsLock.workflows)) deps.forEach(visit);
+  for (const key of Object.keys(actionsLock.dependencies)) {
+    assert.ok(reached.has(key), `actions.lock records an unused dependency: ${key}`);
+  }
+});
+
+// Semgrep's github-actions-mutable-action-tag rule cannot read actions.lock,
+// so each tag reference carries a line-scoped nosemgrep suppression instead.
+test('every tag action reference carries the Semgrep suppression that actions.lock justifies', () => {
+  const semgrepRule = 'nosemgrep: github-actions-mutable-action-tag';
+  for (const { path } of workflowActionUses) {
+    for (const line of readRepositoryFile(path).split('\n')) {
+      const ref = line.match(/^\s*-?\s*uses:\s*(\S+)/)?.[1];
+      if (!ref || ref.startsWith('docker://') || !ref.includes('@') || /@[a-f0-9]{40}$/.test(ref)) continue;
+      assert.ok(line.includes(semgrepRule), `${path}: ${ref} lacks "# ${semgrepRule}"`);
+    }
+  }
+});
+
+test('CI verifies actions.lock with a pinned gh-actions-lock verify release on every run', () => {
+  const lockfile = ci.jobs.lockfile;
+  assert.equal(lockfile.name, 'Lockfile');
+  assert.equal('needs' in lockfile, false);
+  assert.deepEqual(lockfile.permissions, { contents: 'read' });
+  const [checkout, verify] = lockfile.steps;
+  assert.ok(checkout.uses.startsWith('actions/checkout@'));
+  assert.equal(checkout.with['persist-credentials'], false);
+  assert.match(verify.uses, /^github\/gh-actions-lock@verify\/v\d+\.\d+\.\d+$/);
+  assert.equal(verify.with, undefined);
 });
 
 test('workflow shell steps use tools preinstalled on GitHub-hosted runners', () => {
