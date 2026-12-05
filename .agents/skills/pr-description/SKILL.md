@@ -60,10 +60,10 @@ Write `pr.md` in the project root, using the actual diff and the selected templa
 
 ### Step 5: Validate pr.md
 
-Run Markdown lint, then fix any reported issue before using the file:
+Run Markdown lint, then fix any reported issue before using the file. Use the pinned devDependency installed by `bun install --frozen-lockfile`; do not use `bunx` or `npx`, which can download an unpinned release:
 
 ```bash
-bunx markdownlint-cli2 "pr.md"
+node_modules/.bin/markdownlint-cli2 "pr.md"
 ```
 
 Review the Japanese title and body after lint passes.
