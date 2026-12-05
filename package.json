@@ -12,6 +12,7 @@
     "build:staging": "bun scripts/build-staging.mjs",
     "dev": "bun run build && cf dev --mode development",
     "build:cloudflare": "bun run build && cf build --mode development",
+    "check:site": "node scripts/check-site.mjs",
     "check:staging": "bun run build:staging && node scripts/check-staging.mjs",
     "check:staging-target": "node scripts/check-staging-target.mjs",
     "deploy:staging": "bun run check:staging-target && cf deploy --prebuilt --mode staging",
@@ -21,9 +22,12 @@
     "test": "bun test"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@cloudflare/vite-plugin": "2.0.0-rc.6",
     "@types/node": "26.6.11",
     "cf": "1.0.0-rc.6",
+    "html-validate": "11.23.0",
+    "playwright": "1.65.1",
     "textlint": "^16.1.3",
     "textlint-rule-preset-ja-technical-writing": "^12.1.0",
     "typescript": "7.0.2",

@@ -1,5 +1,19 @@
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
+
+/** Reserve a free loopback port for a local runtime that is started right after. */
+export async function reserveLocalPort() {
+  const listener = createServer();
+  listener.listen(0, '127.0.0.1');
+  await once(listener, 'listening');
+  const { port } = listener.address();
+  const closed = once(listener, 'close');
+  listener.close();
+  await closed;
+  return port;
+}
 
 /** Runs local HTTP checks in an isolated process group; all timeout options are milliseconds. */
 export async function withWorkersRuntime(command, args, verify, {

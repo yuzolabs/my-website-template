@@ -1,10 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { once } from 'node:events';
-import { createServer } from 'node:net';
 import { siteWideHeaderNames } from './build-staging.mjs';
 import { getStagingTarget } from './staging-target.mjs';
-import { withWorkersRuntime } from './workers-runtime.mjs';
+import { reserveLocalPort, withWorkersRuntime } from './workers-runtime.mjs';
 
 const hasRemoteTarget = ['CLOUDFLARE_WORKER_STAGING', 'CLOUDFLARE_WORKER_PRODUCTION', 'CLOUDFLARE_WORKERS_SUBDOMAIN', 'STAGING_URL']
   .some((key) => process.env[key] !== undefined);
@@ -12,13 +10,7 @@ if (hasRemoteTarget) getStagingTarget();
 const mode = hasRemoteTarget ? 'staging' : 'development';
 execFileSync('node', ['node_modules/.bin/cf', 'build', '--mode', mode], { stdio: 'inherit' });
 
-const listener = createServer();
-listener.listen(0, '127.0.0.1');
-await once(listener, 'listening');
-const port = listener.address().port;
-const listenerClosed = once(listener, 'close');
-listener.close();
-await listenerClosed;
+const port = await reserveLocalPort();
 
 await withWorkersRuntime('node', [
   'node_modules/.bin/vite', 'preview', '--mode', mode, '--host', '127.0.0.1', '--port', String(port), '--strictPort',

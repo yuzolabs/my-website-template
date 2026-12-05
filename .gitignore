@@ -2,6 +2,7 @@ dist
 node_modules
 .cloudflare
 .wrangler
+.site-check
 
 # Local agent tool state.
 .omo/

@@ -21,10 +21,12 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 
    ```bash
    bun install --frozen-lockfile
+   node_modules/.bin/playwright install chromium
    bun run lint:docs
    bun run typecheck
    bun run test
    bun run build
+   bun run check:site
    bun run check:staging
    ```
 
@@ -52,6 +54,7 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 - `bun run dev`: `site/` をビルドし、開発モードの Workers ローカル環境を起動します。
 - `bun run build:cloudflare`: `site/` をビルドし、`cf build --mode development` で `.cloudflare/output/v1/` を生成します。
 - `bun run dry-run`: `site/` をビルドし、`cf deploy --dry-run --mode development` でアップロードなしでデプロイを検証します。
+- `bun run check:site`: `scripts/check-site.mjs` を Node.js で実行し、サイト品質を検査します。`site/` をビルドし、`cf build --mode development` の後にローカル Workers ランタイム（Vite preview）を起動します。認証情報は不要で、リモートへのアップロードは行いません。初回は `node_modules/.bin/playwright install chromium` でブラウザを導入します。Linux で依存ライブラリも入れる場合は `--with-deps` を付けます。`html-validate`（`.htmlvalidate.json`、`html-validate:recommended`）で `dist/` の全 HTML の重複 ID や不正な入れ子などを検証します。Playwright の Chromium で全ページと 404 ページを開きます。3 つの画面幅（360px・768px・1280px）×ライト／ダークで表示します。axe-core によるアクセシビリティ検査（WCAG 2.0/2.1/2.2 の A・AA と best-practice）を行います。コンソールエラー、スクリプトエラー、失敗したリクエスト、400 以上のサブリソース、横方向のはみ出しを検査します。内部リンクと参照資源が HTTP 200 を返すこと（404 や 307 リダイレクトは失敗）を確認します。ページ内リンク（`#id`）の参照先が存在することも確認します。リダイレクトする URL ではなく最終的な URL にリンクする必要があります。失敗項目は一覧で表示し、終了コード 1 で終わります。`https://example.com` の仮の URL が残るファイルは警告として表示し、失敗にはしません。結果は `.site-check/`（`report.json` と `screenshots/` 以下の PNG）に出力し、Git 管理しません。AI エージェントや人がスクリーンショットで見た目を確認できます。
 - `bun run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 ページ（`text/html` と `<main`）を検証します。リモートへのアップロードは行いません。
 - `bun run check:staging-target`: staging 向け Build Output の mode、Worker 名、`noindex`、コミット SHA を事前検証します。
 - `bun run deploy:staging`: target を検証した上で、`cf deploy --prebuilt --mode staging` により検証済み成果物をアップロードします。
@@ -87,18 +90,19 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 
 `.gitattributes` ではテキストを `text=auto eol=lf`、Windows コマンドスクリプト（`.cmd`、`.bat`）を `crlf` に指定しています。
 なお、`no-commit-to-branch` フックはローカル環境向けであり、GitHub 側のブランチ保護ではありません。
-必須チェックには Quality checks、Workers smoke test、Gitleaks、Semgrep、zizmor を推奨します。ブランチ保護の設定は、リポジトリ管理者が別途 GitHub 上で行います。
+必須チェックには Quality checks、Workers smoke test、Site checks、Gitleaks、Semgrep、zizmor を推奨します。ブランチ保護の設定は、リポジトリ管理者が別途 GitHub 上で行います。
 自動マージや GitHub 側の保護設定は本テンプレートに含まれていません。
 
 ## CI と依存関係の更新
 
 `.github/workflows/ci.yml` は、`main` 宛 PR や `main` push、手動実行を契機に動作します。
-旧来の Security checks（prek-action）を廃止し、スモークテストを独立ジョブへ分離します。Quality checks、Workers smoke test、Gitleaks、Semgrep、zizmor の 5 つの独立ジョブを実行します。
-Quality checks と Workers smoke test は独立して並列に実行されます。
+旧来の Security checks（prek-action）を廃止し、スモークテストを独立ジョブへ分離します。Quality checks、Workers smoke test、Site checks、Gitleaks、Semgrep、zizmor の 6 つの独立ジョブを実行します。
+Quality checks、Workers smoke test、Site checks は独立して並列に実行されます。
 CI は追加のリポジトリ secrets や GitHub Environment を必要としません。GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使用しません。
 
 - Quality checks: `bun install --frozen-lockfile` を実行します。続けて `typecheck`、`lint:docs`、`test`、`build` を実行します。権限は `contents: read` のみです。
 - Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、404 ページ（`text/html` と `<main`）の検証を維持します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
+- Site checks: ジョブ `site` として Quality checks などと独立して並列に動きます。権限は `contents: read` のみで secrets は不要です。`playwright install --with-deps chromium` の後に `bun run check:site` を実行します。成功・失敗にかかわらず `.site-check/` を成果物 `site-check` として 14 日間保存します。
 - Gitleaks: `gitleaks/gitleaks-action` v3 を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人所有（本リポジトリの `owner.type` は `User` と確認済み）ではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。`GITLEAKS_VERSION` は `.pre-commit-config.yaml` と同じ版を指定しています。
 - Semgrep: pre-commit と同じ版の公式コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
 - zizmor: 公式 Action で pre-commit と同じ版の zizmor を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。

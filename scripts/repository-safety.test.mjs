@@ -64,6 +64,22 @@ test('Workers smoke test is a separate local-only job with matching runtimes', (
   }
 });
 
+test('site checks run in their own local-only job and keep the evidence', () => {
+  const site = ci.jobs.site;
+  expect(site.name).toBe('Site checks');
+  expect(site).not.toHaveProperty('needs');
+  expect(site.permissions).toEqual({ contents: 'read' });
+  expect(site.env.CF_SEND_TELEMETRY).toBe('false');
+  expect(site.steps.filter((step) => step.run).map((step) => step.run)).toEqual([
+    'bun install --frozen-lockfile',
+    'node_modules/.bin/playwright install --with-deps chromium',
+    'bun run check:site',
+  ]);
+  const upload = site.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+  expect(upload.if).toBe('always()');
+  expect(upload.with.path).toBe('.site-check/');
+});
+
 test('security CI uses dedicated scanners without cloning Semgrep source hooks', () => {
   expect(JSON.stringify(ci)).not.toContain('j178/prek-action');
   const gitleaks = ci.jobs.gitleaks;
