@@ -41,7 +41,7 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 
 ソース `site/` は `bun run build` により `dist/` へ出力されます。
 Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて Build Output である `.cloudflare/output/v1/` を生成します。`cf` 自身は package のビルドスクリプトを実行しません。
-`bun run dev` は `site/` を一度ビルドした後に `cf dev --mode development` を起動します。ソース `site/` の編集時には再ビルドと再起動が必要です（ソースの HMR は提供されません）。`dist/` や `.cloudflare/` は Git 管理しません。
+`bun run dev` は `site/` を一度ビルドした後に `cf dev --mode development` を起動します。ソース `site/` の編集時には再ビルドと再起動が必要です（ソースの HMR は提供されません）。`dist/` や `.cloudflare/` は Git 管理しません。`site/_headers` に書いた規則は staging でも維持されます。staging 向けビルドでは、既存の規則を残したまま `noindex` と `no-store` のヘッダーが追加されます。
 
 ### 利用可能なスクリプト
 

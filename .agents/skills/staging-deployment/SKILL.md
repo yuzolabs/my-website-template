@@ -39,7 +39,7 @@ The template build architecture flows as:
 - `bun run check:staging`:
   - When no target variables are set, performs local verification in development mode.
   - When any target variable is set, all target variables are required and verified against `staging-target.mjs`.
-  - Builds staging assets (`bun run build:staging`, generating `_headers` with `noindex` and `deployment.json` with commit SHA), builds output with `cf`, then spawns a local Workers runtime via Vite preview.
+  - Builds staging assets (`bun run build:staging`, merging `noindex` and `Cache-Control: no-store` into `site/_headers` and generating `deployment.json` with commit SHA), builds output with `cf`, then spawns a local Workers runtime via Vite preview.
   - Verifies HTTP 200, `<main` content, `noindex` header, commit SHA match, and missing-page 404 (`/__staging_missing_page__`, `text/html` with `<main`).
   - Local checks and dry-run never upload to Cloudflare.
 - `cloudflare.config.ts` accepts only `--mode development` or `--mode staging`. Implicit mode and `--mode production` are rejected.

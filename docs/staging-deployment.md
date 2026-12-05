@@ -48,7 +48,7 @@ bun run check:staging
 
 `bun run dry-run` は `cf deploy --dry-run --mode development` を実行し、アップロードなしでデプロイを検証します。
 
-通常の `bun run build` には staging 用の `_headers` と `deployment.json` は含まれません。`bun run check:staging` は staging 向け生成物を用意してビルドします。環境変数の有無に応じて次の動作になります。
+通常の `bun run build` には staging 用の `_headers` と `deployment.json` は含まれません。`bun run check:staging` は staging 向け生成物を用意してビルドします。`site/_headers` の規則を残したまま staging 用の `X-Robots-Tag: noindex, nofollow` と `Cache-Control: no-store` を追加します。`/*` の規則が既にある場合は、新しい規則を増やさずその規則の中へ追記します。同じヘッダー名がある場合は値がカンマで連結されるため、staging では `no-store` が含まれキャッシュされません。なお、Workers Static Assets の既定値は `public, max-age=0, must-revalidate` で、ETag で再検証されます。環境変数の有無に応じて次の動作になります。
 
 - target 環境変数が未指定の場合: development モードとしてローカルで検証します。
 - target 環境変数を指定した場合: 4 つの変数がすべて必須となり、staging モードで実行します。
