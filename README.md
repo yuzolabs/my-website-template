@@ -59,6 +59,7 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 - `bun run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 ページ（`text/html` と `<main`）を検証します。リモートへのアップロードは行いません。
 - `bun run check:staging-target`: staging 向け Build Output の mode、Worker 名、`noindex`、コミット SHA を事前検証します。
 - `bun run deploy:staging`: target を検証した上で、`cf deploy --prebuilt --mode staging` により検証済み成果物をアップロードします。
+- `bun run deploy:preview`: staging 向けビルドを検証し、Worker Preview を公開します。認証情報と 5 つの環境変数（staging の 4 変数と `PREVIEW_NAME`）が必要で、通常は CI から実行します。
 - `bun run typecheck`: TypeScript の型を検査します。
 - `bun run test`: 単体テストを実行します。
 - `bun run lint:docs`: textlint でドキュメントを検査します。
@@ -141,3 +142,5 @@ Actions は型検査・lint・テスト・`bun run check:staging` の成功後�
 ローカル検証の成功は認証権限やリモート公開の成功を保証しません。
 
 このテンプレートは staging の公開のみを自動化します。本番へのデプロイ手順や独自ドメインは、作成したサイトの要件に合わせて別途決めてください。
+
+また、同一リポジトリ内の PR ごとに staging Worker の Worker Preview（`pr-<PR 番号>`）を公開する機能も備えています。既定では無効であり、リポジトリ変数 `ENABLE_PREVIEW_DEPLOYMENTS` を `true` に設定し、`preview` Environment を用意すると動作します。詳細は [PR プレビューの手順](docs/staging-deployment.md#pr-プレビュー) を参照してください。

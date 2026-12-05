@@ -3,7 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getStagingTarget } from './staging-target.mjs';
+import { getPreviewTarget, getStagingTarget, previewUrlFromDeployOutput } from './staging-target.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const targetEnv = {
@@ -37,6 +37,14 @@ test('Cloudflare configuration rejects implicit or production mode', () => {
   }
 });
 
+test('Cloudflare configuration builds previews for the staging Worker', () => {
+  const result = spawnSync('node', ['--input-type=module', '-e', "import config from './cloudflare.config.ts'; console.log(JSON.stringify(config({ mode: 'staging', isPreview: true }).worker));"], {
+    cwd: root, encoding: 'utf8', env: { ...process.env, ...targetEnv },
+  });
+  expect(result.status).toBe(0);
+  expect(JSON.parse(result.stdout)).toMatchObject({ name: targetEnv.CLOUDFLARE_WORKER_STAGING, workersDev: true, previewUrls: false });
+});
+
 test('prebuilt staging guard rejects wrong target, mode, preview, commit, or missing noindex', () => {
   const directory = mkdtempSync(path.join(root, '.staging-test-'));
   try {
@@ -67,4 +75,32 @@ test('prebuilt staging guard rejects wrong target, mode, preview, commit, or mis
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }
+});
+
+test('preview target derives the workers.dev Preview URL of the staging Worker', () => {
+  const target = getPreviewTarget({ ...targetEnv, PREVIEW_NAME: 'pr-12' });
+  expect(target).toEqual({
+    name: 'example-staging',
+    url: targetEnv.STAGING_URL,
+    previewName: 'pr-12',
+    previewUrl: 'https://pr-12-example-staging.example-account.workers.dev',
+  });
+  for (const name of [undefined, '', 'PR-12', 'pr_12', '-pr', 'pr-', 'feature/x']) {
+    expect(() => getPreviewTarget({ ...targetEnv, PREVIEW_NAME: name })).toThrow(/PREVIEW_NAME/);
+  }
+  expect(() => getPreviewTarget({ ...targetEnv, PREVIEW_NAME: 'p'.repeat(50) })).toThrow(/63-character/);
+  expect(() => getPreviewTarget({ ...targetEnv, CLOUDFLARE_WORKER_PRODUCTION: 'example-staging', PREVIEW_NAME: 'pr-1' }))
+    .toThrow(/must differ/);
+});
+
+test('preview URL comes from cf previews deploy output and must belong to the staging Worker', () => {
+  const target = getStagingTarget(targetEnv);
+  const output = (urls) => `vite v8 building...\n✓ built\n${JSON.stringify({ type: 'preview', preview_name: 'pr-12', preview_urls: urls }, null, 2)}\n`;
+  expect(previewUrlFromDeployOutput(output(['https://pr-12-example-staging.example-account.workers.dev/']), target))
+    .toBe('https://pr-12-example-staging.example-account.workers.dev');
+  expect(previewUrlFromDeployOutput(output({ workers_dev: 'https://pr-12-example-staging.example-account.workers.dev' }), target))
+    .toBe('https://pr-12-example-staging.example-account.workers.dev');
+  expect(() => previewUrlFromDeployOutput(output(['https://pr-12-example-production.example-account.workers.dev']), target))
+    .toThrow(/does not belong/);
+  expect(() => previewUrlFromDeployOutput(output(['https://preview.example.org']), target)).toThrow(/did not report/);
 });

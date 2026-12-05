@@ -65,11 +65,35 @@ GitHub Actions → **Deploy staging** → **Run workflow** を開き、`main` �
 
 ローカル検証の成功は Cloudflare アカウント設定やリモート公開の成功を保証しません。認証情報のない環境でワークフローのデプロイを試みないでください。
 
+## PR プレビュー
+
+`.github/workflows/preview.yml`（ワークフロー名 `Preview`、ジョブ名 `Deploy preview`）は、`main` 宛ての `pull_request` で動作します。`pull_request_target` は使用しません。
+
+実行条件は 2 つあります。PR のブランチが同じリポジトリにあることと、リポジトリ変数 `ENABLE_PREVIEW_DEPLOYMENTS` が `true` であることです。fork の PR には secrets が渡らないため対象外です。既定では動作しません。
+
+GitHub の Environment `preview` を使用します。`staging` と同じ 4 つの Environment variables と 2 つの secrets を設定してください。PR のブランチから使うため、`staging` のように `main` だけに制限しないでください。必要であれば承認ルール（Required reviewers）を付けられます。
+
+プレビューは staging Worker の Worker Preview です。本番 Worker は対象になりません。Worker Preview は既存の Worker の下に作られるため、先に **Deploy staging** で staging Worker を作成しておく必要があります。
+
+プレビュー名は `pr-<PR 番号>` です。URL は `https://pr-<番号>-<staging Worker 名>.<アカウントのサブドメイン>.workers.dev` となります。プレビュー名と Worker 名を合わせて 63 文字以内である必要があります。
+
+ジョブは型検査、テスト、`bun run check:staging`（`EXPECTED_COMMIT` に PR のマージコミット）を通した後、`bun run deploy:preview` を実行します。`scripts/deploy-preview.mjs` は `dist/` が今のコミットの staging ビルドで `noindex` を含むことを確認します。その後 `cf previews deploy --mode staging --preview-name pr-<番号>` を実行します。出力の JSON から workers.dev の Preview URL を取り出し、staging Worker のものか検証します。
+
+公開後に Preview URL の HTTP 応答、`X-Robots-Tag` の `noindex`、`<main`、404 ページ、`deployment.json` のコミットを確認します。URL はジョブの概要（Step Summary）と Environment の URL として PR に表示します。
+
+workers.dev の Preview URL には Cloudflare が `X-Robots-Tag: noindex` を付けます。Preview URL は公開されており、アクセス制限が必要なら Cloudflare Access を設定します。プレビュー数には上限があり、上限に達すると Cloudflare が最も古いプレビューを自動で削除します。
+
+PR のコードは Cloudflare のトークンを持つジョブで実行されます。同じリポジトリにブランチを作れる（書き込み権限を持つ）人だけが対象です。
+
+`cloudflare.config.ts` は `cf previews deploy` で `isPreview: true` を受け取りますが、staging と同じ Worker 名と設定を返します。`previewUrls: false` は Version URLs の設定で、Worker Previews とは別の機能です。
+
 ## 参考
 
 - [Cloudflare cf CLI](https://developers.cloudflare.com/cf/)
 - [cf projects](https://developers.cloudflare.com/cf/projects/)
+- [cf でプレビューをデプロイする](https://developers.cloudflare.com/cf/projects/#deploy-a-preview)
 - [cf 設定](https://developers.cloudflare.com/cf/projects/cloudflare-config/)
+- [Workers Previews](https://developers.cloudflare.com/workers/previews/)
 - [CI からの cf デプロイ](https://developers.cloudflare.com/cf/ci/)
 - [Pages から Workers Static Assets への移行](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)
 - [Cloudflare の新 CLI「cf」を使ってみた](https://zenn.dev/sora_kumo/articles/cloudflare-to-cf)

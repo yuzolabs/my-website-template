@@ -16,6 +16,7 @@
     "check:site": "node scripts/check-site.mjs",
     "check:staging": "bun run build:staging && node scripts/check-staging.mjs",
     "check:staging-target": "node scripts/check-staging-target.mjs",
+    "deploy:preview": "node scripts/deploy-preview.mjs",
     "deploy:staging": "bun run check:staging-target && cf deploy --prebuilt --mode staging",
     "dry-run": "bun run build && cf deploy --dry-run --mode development",
     "typecheck": "tsc --noEmit",

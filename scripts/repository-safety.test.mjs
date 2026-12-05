@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 const rootUrl = new URL('../', import.meta.url);
 const readRepositoryFile = (file) => readFileSync(new URL(file, rootUrl), 'utf8');
@@ -182,8 +182,31 @@ test('hook revisions are pinned and annotated for release-based Dependabot updat
   }
 });
 
+test('preview deployments are opt-in, same-repository only, and verified before upload', () => {
+  const preview = Bun.YAML.parse(readRepositoryFile('.github/workflows/preview.yml'));
+  expect(Object.keys(preview.on)).toEqual(['pull_request']);
+  expect(preview.on.pull_request.branches).toEqual(['main']);
+  expect(preview.permissions).toEqual({});
+  const job = preview.jobs.preview;
+  expect(job.if).toContain('github.event.pull_request.head.repo.full_name == github.repository');
+  expect(job.if).toContain("vars.ENABLE_PREVIEW_DEPLOYMENTS == 'true'");
+  expect(job.permissions).toEqual({ contents: 'read' });
+  expect(job.environment.name).toBe('preview');
+  expect(job.env.PREVIEW_NAME).toBe('pr-${{ github.event.pull_request.number }}');
+  const runs = job.steps.map((step) => step.run ?? '');
+  const checkIndex = runs.indexOf('bun run check:staging');
+  const deployIndex = runs.findIndex((run) => run.includes('bun run deploy:preview'));
+  expect(checkIndex).toBeGreaterThan(-1);
+  expect(deployIndex).toBeGreaterThan(checkIndex);
+  job.steps.forEach((step, index) => {
+    const usesSecrets = JSON.stringify(step).includes('secrets.');
+    expect({ index, usesSecrets }).toEqual({ index, usesSecrets: index === deployIndex });
+    if (step.uses) expect(step.uses).toMatch(/@[a-f0-9]{40}$/);
+  });
+});
+
 test('workflow shell steps use tools preinstalled on GitHub-hosted runners', () => {
-  for (const file of ['ci.yml', 'deploy-staging.yml']) {
+  for (const file of readdirSync(new URL('.github/workflows/', rootUrl)).filter((name) => name.endsWith('.yml'))) {
     const workflow = Bun.YAML.parse(readRepositoryFile(`.github/workflows/${file}`));
     for (const job of Object.values(workflow.jobs)) {
       for (const step of job.steps.filter((item) => item.run)) {
