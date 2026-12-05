@@ -30,13 +30,13 @@ jobs:
       STAGING_URL: ${{ vars.STAGING_URL }}
       PREVIEW_NAME: pr-${{ github.event.pull_request.number }}
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6.1.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: pnpm/action-setup@v6.1.1
       - name: Confirm the staging Worker and preview name
         run: node --input-type=module -e 'import { getPreviewTarget } from "./scripts/staging-target.mjs"; getPreviewTarget();'
       - run: pnpm install --frozen-lockfile

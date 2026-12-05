@@ -9,15 +9,15 @@ const ci = parseYaml(readRepositoryFile('.github/workflows/ci.yml'));
 const actionsLock = parseYaml(readRepositoryFile('.github/workflows/actions.lock'));
 const prek = parseYaml(readRepositoryFile('.pre-commit-config.yaml'));
 const hooks = prek.repos.flatMap((repo) => repo.hooks);
-const workflowActionUses = readdirSync(new URL('.github/workflows/', rootUrl))
-  .filter((name) => name.endsWith('.yml'))
+const workflowActions = readdirSync(new URL('.github/workflows/', rootUrl))
+  .filter((name) => /\.ya?ml$/.test(name))
   .map((name) => {
     const path = `.github/workflows/${name}`;
     const workflow = parseYaml(readRepositoryFile(path));
-    const uses = Object.values(workflow.jobs)
-      .flatMap((job) => [job.uses, ...(job.steps ?? []).map((step) => step.uses)])
-      .filter(Boolean);
-    return { path, uses };
+    const jobs = Object.values(workflow.jobs);
+    const actionUses = jobs.flatMap((job) => (job.steps ?? []).map((step) => step.uses)).filter(Boolean);
+    const reusableWorkflowUses = jobs.map((job) => job.uses).filter(Boolean);
+    return { path, actionUses, reusableWorkflowUses };
   });
 
 function hookRunsAtStage(hook, stage) {
@@ -120,7 +120,6 @@ test('security CI uses dedicated scanners without cloning Semgrep source hooks',
 
   assert.match(ci.jobs.semgrep.container.image, /^semgrep\/semgrep:[\d.]+@sha256:[a-f0-9]{64}$/);
   assert.deepEqual(ci.jobs.semgrep.permissions, { contents: 'read' });
-  assert.equal(ci.jobs.semgrep.steps.some((step) => step.run === 'semgrep scan --config=auto --error'), true);
 
   const zizmor = ci.jobs.zizmor;
   assert.deepEqual(zizmor.permissions, { contents: 'read', actions: 'read' });
@@ -220,14 +219,14 @@ test('preview deployments are opt-in, same-repository only, and verified before 
 // Offline counterpart of `gh actions-lock --verify-local`: the Lockfile CI job
 // additionally checks the locked commits against upstream.
 test('every workflow action reference is recorded in actions.lock by release tag', () => {
-  for (const { path, uses } of workflowActionUses) {
-    if (uses.length === 0) continue;
-    assert.deepEqual(new Set(actionsLock.workflows[path]), new Set(uses), `${path} differs from actions.lock`);
-    for (const ref of uses) {
+  for (const { path, actionUses } of workflowActions) {
+    if (actionUses.length === 0) continue;
+    assert.deepEqual(new Set(actionsLock.workflows[path]), new Set(actionUses), `${path} differs from actions.lock`);
+    for (const ref of actionUses) {
       assert.doesNotMatch(ref, /@[a-f0-9]{40}$/, `${ref} pins a bare commit instead of a release tag`);
     }
   }
-  const paths = workflowActionUses.map(({ path }) => path);
+  const paths = workflowActions.map(({ path }) => path);
   for (const path of Object.keys(actionsLock.workflows)) {
     assert.ok(paths.includes(path), `actions.lock records a workflow that does not exist: ${path}`);
   }
@@ -253,17 +252,27 @@ test('every locked action resolves to a full commit and records its repository i
   }
 });
 
-// Semgrep's github-actions-mutable-action-tag rule cannot read actions.lock,
-// so each tag reference carries a line-scoped nosemgrep suppression instead.
-test('every tag action reference carries the Semgrep suppression that actions.lock justifies', () => {
-  const semgrepRule = 'nosemgrep: github-actions-mutable-action-tag';
-  for (const { path } of workflowActionUses) {
-    for (const line of readRepositoryFile(path).split('\n')) {
-      const ref = line.match(/^\s*-?\s*uses:\s*(\S+)/)?.[1];
-      if (!ref || ref.startsWith('docker://') || !ref.includes('@') || /@[a-f0-9]{40}$/.test(ref)) continue;
-      assert.ok(line.includes(semgrepRule), `${path}: ${ref} lacks "# ${semgrepRule}"`);
+// actions.lock cannot pin a reusable workflow from another repository, so a
+// call must carry its own full commit SHA.
+test('reusable workflow calls are pinned to a full commit because actions.lock cannot lock them', () => {
+  for (const { path, reusableWorkflowUses } of workflowActions) {
+    for (const uses of reusableWorkflowUses) {
+      assert.ok(/@[a-f0-9]{40}$/.test(uses) || /^(\.\/|\$\/)/.test(uses),
+        `${path}: ${uses} is neither a full commit SHA nor a same-repository reference`);
     }
   }
+});
+
+// Semgrep's github-actions-mutable-action-tag rule cannot see actions.lock, so
+// CI and pre-commit exclude that one rule; the tests above and the Lockfile
+// job cover what it would have flagged.
+const semgrepExcludedRules = ['yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag'];
+
+test('CI and pre-commit run Semgrep with the same arguments and exclude only the lockfile-blind rule', () => {
+  const args = ['--config=auto', '--error', ...semgrepExcludedRules.map((rule) => `--exclude-rule=${rule}`)];
+  assert.deepEqual(hooks.find((hook) => hook.id === 'semgrep').args, args);
+  const command = ci.jobs.semgrep.steps.map((step) => step.run ?? '').find((run) => run.startsWith('semgrep scan'));
+  assert.equal(command, ['semgrep scan', ...args].join(' '));
 });
 
 test('CI verifies actions.lock with a pinned gh-actions-lock verify release on every run', () => {

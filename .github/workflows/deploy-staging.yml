@@ -27,13 +27,13 @@ jobs:
       CLOUDFLARE_WORKERS_SUBDOMAIN: ${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN }}
       STAGING_URL: ${{ vars.STAGING_URL }}
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6.1.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: pnpm/action-setup@v6.1.1
       - name: Confirm separate Workers and fixed staging URL
         run: node --input-type=module -e 'import { getStagingTarget } from "./scripts/staging-target.mjs"; getStagingTarget();'
       - run: pnpm install --frozen-lockfile

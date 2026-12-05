@@ -21,13 +21,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6.1.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm run typecheck
       - run: pnpm run lint:docs
@@ -43,13 +43,13 @@ jobs:
     env:
       CF_SEND_TELEMETRY: 'false'
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6.1.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: pnpm run check:staging
 
@@ -62,17 +62,17 @@ jobs:
     env:
       CF_SEND_TELEMETRY: 'false'
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6.1.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: pnpm run check:site
-      - uses: actions/upload-artifact@v7.0.2 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: site-check
@@ -88,17 +88,17 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7.1.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/setup-node@v7.1.0
         with:
           node-version-file: .nvmrc
-      - uses: pnpm/action-setup@v6.1.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: pnpm/action-setup@v6.1.1
       - run: pnpm install --frozen-lockfile
       - run: node_modules/.bin/playwright install --with-deps chromium
       - run: pnpm run check:lighthouse
-      - uses: actions/upload-artifact@v7.0.2 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/upload-artifact@v7.0.2
         if: always()
         with:
           name: lighthouse
@@ -115,11 +115,11 @@ jobs:
       contents: read
       pull-requests: read # Read PR commits for Gitleaks without posting comments.
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: gitleaks/gitleaks-action@v3.0.0 # nosemgrep: github-actions-mutable-action-tag
+      - uses: gitleaks/gitleaks-action@v3.0.0
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITLEAKS_VERSION: 8.30.1
@@ -135,10 +135,13 @@ jobs:
     container:
       image: semgrep/semgrep:1.187.0@sha256:0c8dfa7aa1ca8c50233ec9110e8cd88d139dedd603d56507493f74c6f4b3e062
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - run: semgrep scan --config=auto --error
+      # github-actions-mutable-action-tag cannot see actions.lock, which pins these references.
+      - run: >-
+          semgrep scan --config=auto --error
+          --exclude-rule=yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
 
   zizmor:
     name: zizmor
@@ -148,10 +151,10 @@ jobs:
       contents: read
       actions: read # Resolve action references for zizmor online audits.
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: zizmorcore/zizmor-action@v0.9.2 # nosemgrep: github-actions-mutable-action-tag
+      - uses: zizmorcore/zizmor-action@v0.9.2
         with:
           version: 1.33.1
           persona: pedantic
@@ -165,7 +168,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v7.0.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
-      - uses: github/gh-actions-lock@verify/v0.5.1 # nosemgrep: github-actions-mutable-action-tag
+      - uses: github/gh-actions-lock@verify/v0.5.1
