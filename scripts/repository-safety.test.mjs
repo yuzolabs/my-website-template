@@ -80,6 +80,21 @@ test('site checks run in their own local-only job and keep the evidence', () => 
   expect(upload.with.path).toBe('.site-check/');
 });
 
+test('Lighthouse runs in its own job against the static build and keeps the reports', () => {
+  const lighthouse = ci.jobs.lighthouse;
+  expect(lighthouse.name).toBe('Lighthouse');
+  expect(lighthouse).not.toHaveProperty('needs');
+  expect(lighthouse.permissions).toEqual({ contents: 'read' });
+  expect(lighthouse.steps.filter((step) => step.run).map((step) => step.run)).toEqual([
+    'bun install --frozen-lockfile',
+    'node_modules/.bin/playwright install --with-deps chromium',
+    'bun run check:lighthouse',
+  ]);
+  const upload = lighthouse.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+  expect(upload.if).toBe('always()');
+  expect(upload.with.path).toBe('.lighthouseci/');
+});
+
 test('security CI uses dedicated scanners without cloning Semgrep source hooks', () => {
   expect(JSON.stringify(ci)).not.toContain('j178/prek-action');
   const gitleaks = ci.jobs.gitleaks;

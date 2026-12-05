@@ -3,6 +3,7 @@ node_modules
 .cloudflare
 .wrangler
 .site-check
+.lighthouseci
 
 # Local agent tool state.
 .omo/
