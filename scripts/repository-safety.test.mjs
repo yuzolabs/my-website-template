@@ -119,6 +119,8 @@ test('dependency updates cover the three ecosystems with a seven-day cooldown', 
     expect(update.schedule.interval).toBe('weekly');
     expect(update.cooldown['default-days']).toBe(7);
   }
+  const bun = dependabot.updates.find((update) => update['package-ecosystem'] === 'bun');
+  expect(bun.groups['cloudflare-cli'].patterns.sort()).toEqual(['@cloudflare/vite-plugin', 'cf']);
   const bunfig = Bun.TOML.parse(readRepositoryFile('bunfig.toml'));
   expect(bunfig.install.minimumReleaseAge).toBe(7 * 24 * 60 * 60);
 });
