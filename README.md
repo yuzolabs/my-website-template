@@ -69,6 +69,12 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 `AGENTS.md` がリポジトリの基本方針です。用途に応じて次の Agent Skills を参照できます。
 
 - [Frontend design](.agents/skills/frontend-design/SKILL.md): サイトの内容に合わせた画面デザインと文章の設計。
+
+  Frontend design は `anthropics/skills` の `skills/frontend-design/` を変更せず取り込んだものです。
+  取り込み元は `41bbe19d1a1a7eaab5e7bb9050a417e5c6cffc8f`（2026-09-03）です。
+  この版は AI 生成デザインに多い 5 つの典型や組版の癖、1 行 80 文字未満の目安、操作応答中心の動きの方針を示しています。
+  時点情報を含むため四半期ごとを目安に同期し、上流の最新コミットから `SKILL.md` と `LICENSE.txt` を取得して上書きします。
+  同期時は本文を編集せず（pre-commit の修正対象外）、README の取り込み元コミットのみ更新します。
 - [PR description](.agents/skills/pr-description/SKILL.md): 差分から日本語の PR タイトル・本文を作成。
 - [Cloudflare Workers](.agents/skills/cloudflare-workers/SKILL.md): Cloudflare Workers（`cf` CLI）の構成と Workers Static Assets の扱い。
 - [Staging deployment](.agents/skills/staging-deployment/SKILL.md): staging への安全な公開と検証。
