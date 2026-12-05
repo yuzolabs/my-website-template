@@ -78,6 +78,13 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 - [PR description](.agents/skills/pr-description/SKILL.md): 差分から日本語の PR タイトル・本文を作成。
 - [Cloudflare Workers](.agents/skills/cloudflare-workers/SKILL.md): Cloudflare Workers（`cf` CLI）の構成と Workers Static Assets の扱い。
 - [Staging deployment](.agents/skills/staging-deployment/SKILL.md): staging への安全な公開と検証。
+- [Modern CSS](.agents/skills/modern-css/SKILL.md): Baseline（web-features）に基づく CSS 機能の使い分け、JavaScript より CSS と HTML を優先する方針、動きの扱い。
+- [Japanese web typography](.agents/skills/japanese-web-typography/SKILL.md): `lang`、フォント指定、行間と行長、改行と約物の扱いなど日本語の組版。
+- [Web accessibility](.agents/skills/web-accessibility/SKILL.md): WCAG 2.2 AA を基準とした構造、キーボード操作、コントラスト、手動確認の手順。
+- [Web performance](.agents/skills/web-performance/SKILL.md): Core Web Vitals、画像とフォント、Speculation Rules、Workers Static Assets のキャッシュ。
+- [Site metadata](.agents/skills/site-metadata/SKILL.md): head のメタ情報、OGP、アイコン、robots.txt、sitemap.xml、llms.txt、構造化データ。
+
+英語のスキルはいずれも `bun run check:site` と `bun run check:lighthouse` の結果で確認する前提です。
 
 ## 文書とコミット前の検証
 
