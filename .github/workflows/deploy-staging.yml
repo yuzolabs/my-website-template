@@ -58,8 +58,8 @@ jobs:
         shell: bash
         run: |
           curl -fsS -D "$RUNNER_TEMP/staging-headers" -o "$RUNNER_TEMP/staging-page" "$STAGING_URL"
-          rg -qi '^x-robots-tag:.*noindex' "$RUNNER_TEMP/staging-headers"
-          rg -q '<main' "$RUNNER_TEMP/staging-page"
+          grep -qi '^x-robots-tag:.*noindex' "$RUNNER_TEMP/staging-headers"
+          grep -q '<main' "$RUNNER_TEMP/staging-page"
           missing_status=$(curl -sS -o "$RUNNER_TEMP/staging-missing" -w '%{http_code}' "$STAGING_URL/__staging_missing_page__")
           test "$missing_status" = 404
           grep -q '<main' "$RUNNER_TEMP/staging-missing"

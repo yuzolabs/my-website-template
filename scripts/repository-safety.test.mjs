@@ -151,6 +151,17 @@ test('hook revisions are pinned and annotated for release-based Dependabot updat
   }
 });
 
+test('workflow shell steps use tools preinstalled on GitHub-hosted runners', () => {
+  for (const file of ['ci.yml', 'deploy-staging.yml']) {
+    const workflow = Bun.YAML.parse(readRepositoryFile(`.github/workflows/${file}`));
+    for (const job of Object.values(workflow.jobs)) {
+      for (const step of job.steps.filter((item) => item.run)) {
+        expect({ file, run: step.run }).not.toEqual({ file, run: expect.stringMatching(/(^|[\s|;&(])rg\s/m) });
+      }
+    }
+  }
+});
+
 test('text defaults to LF with Windows command script exceptions', () => {
   const attributes = readRepositoryFile('.gitattributes').trim().split('\n');
   expect(attributes).toContain('* text=auto eol=lf');
