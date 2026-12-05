@@ -7,7 +7,7 @@ description: Configure and deploy Cloudflare Workers Static Assets sites using t
 
 Use this skill for Cloudflare Workers Static Assets deployments using the `cf` CLI. This template migrated from legacy Cloudflare Pages Direct Upload and Wrangler because the `cf` CLI does not support legacy Pages (`cf pages deploy` throws an unsupported error). `cf migrate` was not used to convert legacy Pages; configuration was created manually. Existing remote Pages resources, projects, and URLs are not modified, deleted, or migrated. Custom domains and production deployment remain outside this template.
 
-Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` without Wrangler dependency (note these are beta packages). Runtime requires Node >=22.18.0 in addition to Bun 1.3.6 because Bun cannot load `cf` configuration directly; scripts explicitly execute `node node_modules/.bin/cf`. Run `bun install --frozen-lockfile` to install dependencies.
+Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` without Wrangler dependency (note these are beta packages). Runtime requires the Node.js version specified in `.nvmrc` in addition to the Bun version specified in `package.json` (`packageManager`) because Bun cannot load `cf` configuration directly; scripts explicitly execute `node node_modules/.bin/cf`. Run `bun install --frozen-lockfile` to install dependencies.
 
 ## Inspect before acting
 

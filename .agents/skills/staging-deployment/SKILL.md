@@ -9,7 +9,7 @@ Use a dedicated Cloudflare Worker for staging, separate from production, serving
 
 This configuration migrates from legacy Pages Direct Upload to Workers Static Assets because the `cf` CLI does not support legacy Pages (`cf pages deploy` throws an unsupported error). `cf migrate` was not used; the configuration was created manually. Existing remote Pages resources, projects, and URLs are not modified, deleted, or migrated. Custom domains and production deployment remain outside this template.
 
-Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` without Wrangler dependency (note these are beta packages). Runtime requires Node >=22.18.0 in addition to Bun 1.3.6 because Bun does not support direct `cf` configuration loading; scripts explicitly execute `node node_modules/.bin/cf`.
+Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` without Wrangler dependency (note these are beta packages). Runtime requires the Node.js version specified in `.nvmrc` in addition to the Bun version specified in `package.json` (`packageManager`) because Bun does not support direct `cf` configuration loading; scripts explicitly execute `node node_modules/.bin/cf`.
 
 ## Initial setup
 

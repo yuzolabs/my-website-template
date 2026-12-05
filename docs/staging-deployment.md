@@ -4,7 +4,7 @@ staging は本番と別の Cloudflare Worker へ静的アセット（Workers Sta
 
 本構成は Wrangler およびレガシー Pages Direct Upload から移行しました。`cf` CLI ではレガシー Pages へのアップロードに対応していません（`cf pages deploy` は非対応エラーとなります）。そのため Workers Static Assets への移行を採用しました。`cf migrate` は使用せず、新しい設定を手動で作成しています。既存の Pages リソースや URL はリモートで変更や削除、移行されません。独自ドメインや本番環境へのデプロイは本テンプレートの対象外です。
 
-本テンプレートは `cf@1.0.0-beta.12` と `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` に固定しています。Wrangler への依存はありません。これらはベータ版（beta）である点に留意してください。動作環境として Bun 1.3.6 に加えて Node >=22.18.0 が必要です。Bun 上では `cf` の設定読み込みが未対応であるため、スクリプトから明示的に `node node_modules/.bin/cf` を呼び出します。
+本テンプレートは `cf@1.0.0-beta.12` と `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` に固定しています。Wrangler への依存はありません。これらはベータ版（beta）である点に留意してください。動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。Bun 上では `cf` の設定読み込みが未対応であるため、スクリプトから明示的に `node node_modules/.bin/cf` を呼び出します。
 
 ## ビルドと配信の構成
 
