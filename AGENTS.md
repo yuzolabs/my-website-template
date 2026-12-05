@@ -24,6 +24,8 @@ Cloudflare Workers 等のデプロイ設定を変更する場合は、既存設�
 外部オリジンのスクリプト・スタイル・フォント・画像・フレームを使う場合は、`site/_headers` の CSP を変更する必要があります。
 インラインのスクリプトとスタイル属性は CSP で禁止されています（Speculation Rules のみ許可されます）。
 
+ワークフローの Action はリリースタグで参照し、実行するコミットは `.github/workflows/actions.lock`（`gh actions-lock` が生成）で固定します。ワークフローや `uses:` を変更したら `gh actions-lock` を実行し、`.github/workflows/` をまとめてコミットしてください。ロックファイルは手で編集しません。
+
 ## サイト制作の手順
 
 1. `frontend-design` スキルで題材・読者・ページの役割を決めます。配色・書体・レイアウトの計画を立て、依頼者の意図と照合します。

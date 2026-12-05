@@ -85,7 +85,8 @@ Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて 
 
 - `pnpm run lint:docs` は、README、AGENTS.md、`docs/` の日本語 Markdown を textlint で検査します。
 - [prek](https://github.com/j178/prek) で、YAML・JSON・TOML、空白、秘密鍵、`main` への直接コミット禁止の pre-commit フックを設定できます。Gitleaks、Semgrep、zizmor も実行できます。
-- GitHub Actions の CI は 7 つの独立ジョブを実行します。対象は Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor です。
+- GitHub Actions の CI は 8 つの独立ジョブを実行します。対象は Quality checks、Workers smoke test、Site checks、Lighthouse、Gitleaks、Semgrep、zizmor、Lockfile です。
+- ワークフローの Action はリリースタグで参照し、実行するコミットは `.github/workflows/actions.lock`（`gh actions-lock` が生成）で固定します。`uses:` を追加・変更したら `gh actions-lock` で更新します。Dependabot は Action の更新 PR でロックファイルのエントリを再生成します。CI の `Lockfile` ジョブがワークフローとの一致と上流コミットの有効性を検証します。
 - CI は GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使いません。
 - Dependabot は 7 日間のクールダウンを設定しており、`cf` と `@cloudflare/vite-plugin` の更新は 1 つの PR にまとめます。
 - セキュリティツールの版は `.pre-commit-config.yaml` を正とし、`scripts/repository-safety.test.mjs` が CI との一致を検査します。
