@@ -7,7 +7,7 @@ description: Configure and deploy Cloudflare Workers Static Assets sites using t
 
 Use this skill for Cloudflare Workers Static Assets deployments using the `cf` CLI. This template migrated from legacy Cloudflare Pages Direct Upload and Wrangler because the `cf` CLI does not support legacy Pages (`cf pages deploy` throws an unsupported error). `cf migrate` was not used to convert legacy Pages; configuration was created manually. Existing remote Pages resources, projects, and URLs are not modified, deleted, or migrated. Custom domains and production deployment remain outside this template.
 
-Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` without Wrangler dependency (note these are beta packages). Runtime requires the Node.js version specified in `.nvmrc` in addition to the Bun version specified in `package.json` (`packageManager`) because Bun cannot load `cf` configuration directly; scripts explicitly execute `node node_modules/.bin/cf`. Run `bun install --frozen-lockfile` to install dependencies.
+Tools (`cf` and `@cloudflare/vite-plugin`) are 1.0 release candidates (RC) with exact versions pinned in `package.json` and no Wrangler dependency. Runtime requires the Node.js version specified in `.nvmrc` in addition to the Bun version specified in `package.json` (`packageManager`): `cf` does not officially support the Bun runtime, so Bun is used for dependency installation, script execution, and tests, while `cf` invoked by scripts runs on Node.js via its `#!/usr/bin/env node` shebang. Run `bun install --frozen-lockfile` to install dependencies.
 
 ## Inspect before acting
 
@@ -17,7 +17,7 @@ Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.s
 
 ## Build and execution architecture
 
-- Source `site/` -> `bun run build` -> `dist/` -> Vite `publicDir: 'dist'` -> `cf build` creates Build Output at `.cloudflare/output/v0/`.
+- Source `site/` -> `bun run build` -> `dist/` -> Vite `publicDir: 'dist'` -> `cf build` creates Build Output at `.cloudflare/output/v1/`.
 - `cf` does not execute package build scripts automatically.
 - `bun run dev`: builds `site/` once and starts `cf dev --mode development`. Editing `site/` requires rebuilding and restarting (no HMR on source files).
 - `bun run build:cloudflare`: builds `site/` and runs `cf build --mode development`.

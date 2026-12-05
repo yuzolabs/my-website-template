@@ -40,7 +40,7 @@ test('Cloudflare configuration rejects implicit or production mode', () => {
 test('prebuilt staging guard rejects wrong target, mode, preview, commit, or missing noindex', () => {
   const directory = mkdtempSync(path.join(root, '.staging-test-'));
   try {
-    const output = path.join(directory, '.cloudflare/output/v0');
+    const output = path.join(directory, '.cloudflare/output/v1');
     const workerDir = path.join(output, 'workers/default');
     const assets = path.join(workerDir, 'assets');
     mkdirSync(assets, { recursive: true });

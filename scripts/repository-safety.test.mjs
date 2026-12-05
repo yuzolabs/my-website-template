@@ -54,6 +54,7 @@ test('Workers smoke test is a separate local-only job with matching runtimes', (
   expect(smoke.name).toBe('Workers smoke test');
   expect(smoke).not.toHaveProperty('needs');
   expect(smoke.permissions).toEqual({ contents: 'read' });
+  expect(smoke.env.CF_SEND_TELEMETRY).toBe('false');
   expect(smoke.steps.filter((step) => step.run).map((step) => step.run))
     .toEqual(['bun install --frozen-lockfile', 'bun run check:staging']);
   for (const action of ['actions/setup-node@', 'oven-sh/setup-bun@']) {

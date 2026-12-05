@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   return {
     worker: {
       name: mode === 'staging' ? getStagingTarget().name : 'website-template-local',
-      compatibilityDate: '2026-09-25',
+      compatibilityDate: '2026-11-23',
       workersDev: mode === 'staging',
       previewUrls: false,
       assets: { notFoundHandling: '404-page' },

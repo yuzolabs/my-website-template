@@ -5,7 +5,7 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 サイト固有のアプリ・素材・リリース処理は含めていません。
 
 公開プラットフォームには Workers Static Assets を利用します。既存の Pages リソースや URL はリモートで変更・削除・移行されません。独自ドメインや本番デプロイは本テンプレートの対象外です。
-本設定は `cf@1.0.0-beta.12` と `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` に固定しています。Wrangler への依存はありません。これらはベータ版（beta）である点に留意してください。レガシー Pages からの移行に `cf migrate` は使用せず、新しい設定を手動で作成しています。
+本設定の `cf` と `@cloudflare/vite-plugin` は 1.0 のリリース候補（RC）版であり、具体的な版番号は `package.json` で固定しています。Wrangler への依存はありません。レガシー Pages からの移行に `cf migrate` は使用せず、新しい設定を手動で作成しています。
 
 ## 始める
 
@@ -13,7 +13,7 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 次に Settings → General → **Template repository** を有効にしてください。
 現時点のリモート設定ではまだ無効です。
 
-動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。Bun 上では `cf` の設定読み込みが未対応であるため、スクリプトから明示的に `node node_modules/.bin/cf` を呼び出します。
+動作環境として `package.json` の `packageManager` で指定したバージョンの Bun に加えて、`.nvmrc` で指定したバージョンの Node.js が必要です。`cf` は公式に Bun ランタイムをサポートしていないため、Bun は依存の導入とスクリプト実行、テストに使います。スクリプトから呼び出される `cf` 自体は実行ファイルの `#!/usr/bin/env node` により Node.js で動作します。
 
 1. テンプレート設定を有効にした GitHub リポジトリの **Use this template** から新しいリポジトリを作成します。
 2. `site/index.html` を編集し、必要な画像や CSS は `site/` に配置します。
@@ -31,14 +31,14 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 ### ビルドと配信の構成
 
 ソース `site/` は `bun run build` により `dist/` へ出力されます。
-Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて Build Output である `.cloudflare/output/v0/` を生成します。`cf` 自身は package のビルドスクリプトを実行しません。
+Vite の `publicDir` に `dist` を設定しており、`cf build` を通じて Build Output である `.cloudflare/output/v1/` を生成します。`cf` 自身は package のビルドスクリプトを実行しません。
 `bun run dev` は `site/` を一度ビルドした後に `cf dev --mode development` を起動します。ソース `site/` の編集時には再ビルドと再起動が必要です（ソースの HMR は提供されません）。`dist/` や `.cloudflare/` は Git 管理しません。
 
 ### 利用可能なスクリプト
 
 - `bun run build`: `site/` を `dist/` に出力します。
 - `bun run dev`: `site/` をビルドし、開発モードの Workers ローカル環境を起動します。
-- `bun run build:cloudflare`: `site/` をビルドし、`cf build --mode development` で `.cloudflare/output/v0/` を生成します。
+- `bun run build:cloudflare`: `site/` をビルドし、`cf build --mode development` で `.cloudflare/output/v1/` を生成します。
 - `bun run dry-run`: `site/` をビルドし、`cf deploy --dry-run --mode development` でアップロードなしでデプロイを検証します。
 - `bun run check:staging`: staging 向け生成物を用意してビルドします。ローカル Workers 環境で HTTP 応答、`noindex`、コミット、404 応答を検証します。リモートへのアップロードは行いません。
 - `bun run check:staging-target`: staging 向け Build Output の mode、Worker 名、`noindex`、コミット SHA を事前検証します。
@@ -86,7 +86,7 @@ Quality checks と Workers smoke test は独立して並列に実行されます
 CI は追加のリポジトリ secrets や GitHub Environment を必要としません。GitHub が自動発行するトークンを利用し、Cloudflare の認証情報は使用しません。
 
 - Quality checks: `bun install --frozen-lockfile` を実行します。続けて `typecheck`、`lint:docs`、`test`、`build` を実行します。権限は `contents: read` のみです。
-- Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、存在しないパスの 404 応答の検証を維持します。
+- Workers smoke test: `.nvmrc` の Node.js と `package.json` の `packageManager` の Bun の環境で動作します。`bun install --frozen-lockfile` と `bun run check:staging` を実行します。Quality checks とは独立して並列に動作します。権限は `contents: read` のみで secrets は不要であり、ローカル Workers 環境での検証のみを行います。起動判定は Vite のログ文字列ではなく、ループバック HTTP 応答で行います。起動、各リクエスト、終了待機のそれぞれにタイムアウトを設定します。失敗時には末尾の標準出力・標準エラー出力の診断ログを含めます。HTTP 200 応答、メインコンテンツ、`noindex`、`deployment.json` のコミット、存在しないパスの 404 応答の検証を維持します。また、`CF_SEND_TELEMETRY: 'false'` を設定し、`cf` の匿名テレメトリ送信を無効にしています。
 - Gitleaks: `gitleaks/gitleaks-action` v3 を使用します。`actions/checkout` で `fetch-depth: 0` を指定します。PR 実行時は Action が判定したコミット範囲などを検査します。自動発行の `github.token` を利用し、権限は `contents: read` と `pull-requests: read` を付与します。PR コメントや成果物のアップロードは無効化しています。個人所有（本リポジトリの `owner.type` は `User` と確認済み）ではライセンス不要です。Organization で再利用する場合は、公式 README に基づき別途 `GITLEAKS_LICENSE` の設定が必要です。
 - Semgrep: 公式の `1.177.0` コンテナ（digest 固定）で `semgrep scan --config=auto --error` を実行します。権限は `contents: read` のみです。
 - zizmor: 公式 Action で zizmor `1.30.1` を実行します。`pedantic`、`annotations: true`、`advanced-security: false` を指定します。権限は `contents: read` および `actions: read` を付与し、オンライン監査を有効化しています。

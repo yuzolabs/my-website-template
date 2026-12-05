@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { getStagingTarget } from './staging-target.mjs';
 
 const target = getStagingTarget();
-const output = '.cloudflare/output/v0';
+const output = '.cloudflare/output/v1';
 const config = JSON.parse(readFileSync(`${output}/config.json`, 'utf8'));
 const worker = JSON.parse(readFileSync(`${output}/workers/default/worker.config.json`, 'utf8'));
 if (config.buildContext?.mode !== 'staging' || config.buildContext?.isPreview !== false || worker.name !== target.name) {
