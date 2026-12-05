@@ -1,7 +1,10 @@
-import { expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import test from 'node:test';
 import { withWorkersRuntime } from './workers-runtime.mjs';
+
+const messageIncludes = (text) => (error) => error instanceof Error && error.message.includes(text);
 
 async function reserveTestPort() {
   const listener = createServer();
@@ -31,8 +34,8 @@ for (const coloredLogs of [false, true]) {
     await withWorkersRuntime('node', ['-e', script], async (runtime) => {
       await runtime.waitForHttp(origin);
       const response = await runtime.fetchResponse(origin);
-      expect(response.status).toBe(200);
-      expect(response.body).toBe('ready');
+      assert.equal(response.status, 200);
+      assert.equal(response.body, 'ready');
     }, timeouts);
   });
 }
@@ -44,9 +47,9 @@ test('Workers readiness timeout reports stdout and stderr rather than trusting a
   const result = withWorkersRuntime('node', ['-e', script], (runtime) => runtime.waitForHttp(origin), {
     ...timeouts, startupTimeoutMs: 300,
   });
-  await expect(result).rejects.toThrow('did not respond over HTTP within 300ms');
-  await expect(result).rejects.toThrow(`[stdout] ${origin}`);
-  await expect(result).rejects.toThrow('[stderr] fixture never listens');
+  await assert.rejects(result, messageIncludes('did not respond over HTTP within 300ms'));
+  await assert.rejects(result, messageIncludes(`[stdout] ${origin}`));
+  await assert.rejects(result, messageIncludes('[stderr] fixture never listens'));
 });
 
 test('Workers early exit reports its exit code and output without waiting for startup timeout', async () => {
@@ -54,15 +57,15 @@ test('Workers early exit reports its exit code and output without waiting for st
   const started = Date.now();
   const result = withWorkersRuntime('node', ['-e', "console.error('fixture startup error'); process.exit(7);"],
     (runtime) => runtime.waitForHttp(`http://127.0.0.1:${port}`), timeouts);
-  await expect(result).rejects.toThrow('code=7');
-  await expect(result).rejects.toThrow('fixture startup error');
-  expect(Date.now() - started).toBeLessThan(timeouts.startupTimeoutMs);
+  await assert.rejects(result, messageIncludes('code=7'));
+  await assert.rejects(result, messageIncludes('fixture startup error'));
+  assert.ok(Date.now() - started < timeouts.startupTimeoutMs);
 });
 
 test('Workers spawn failure reports ENOENT and finishes cleanup', async () => {
-  await expect(withWorkersRuntime('/nonexistent/workers-test-runtime', [],
-    (runtime) => runtime.waitForHttp('http://127.0.0.1:1'), timeouts))
-    .rejects.toThrow('could not start');
+  await assert.rejects(withWorkersRuntime('/nonexistent/workers-test-runtime', [],
+    (runtime) => runtime.waitForHttp('http://127.0.0.1:1'), timeouts),
+    messageIncludes('could not start'));
 });
 
 test('Workers HTTP body requests have a timeout even after receiving headers', async () => {
@@ -79,16 +82,16 @@ test('Workers HTTP body requests have a timeout even after receiving headers', a
     await runtime.waitForHttp(origin);
     await runtime.fetchResponse(origin);
   }, timeouts);
-  await expect(result).rejects.toThrow('Workers local HTTP request failed');
-  await expect(result).rejects.toThrow('fixture body hangs');
+  await assert.rejects(result, messageIncludes('Workers local HTTP request failed'));
+  await assert.rejects(result, messageIncludes('fixture body hangs'));
 });
 
 test('Workers HTTP readiness stays bounded when the server never sends headers', async () => {
   const port = await reserveTestPort();
   const script = `require('node:http').createServer(() => {}).listen(${port}, '127.0.0.1');`;
-  await expect(withWorkersRuntime('node', ['-e', script],
-    (runtime) => runtime.waitForHttp(`http://127.0.0.1:${port}`), { ...timeouts, startupTimeoutMs: 400 }))
-    .rejects.toThrow('did not respond over HTTP within 400ms');
+  await assert.rejects(withWorkersRuntime('node', ['-e', script],
+    (runtime) => runtime.waitForHttp(`http://127.0.0.1:${port}`), { ...timeouts, startupTimeoutMs: 400 }),
+    messageIncludes('did not respond over HTTP within 400ms'));
 });
 
 test('Workers responses preserve HTTP failures and do not follow redirects', async () => {
@@ -102,8 +105,8 @@ test('Workers responses preserve HTTP failures and do not follow redirects', asy
   `;
   await withWorkersRuntime('node', ['-e', script], async (runtime) => {
     await runtime.waitForHttp(origin);
-    expect((await runtime.fetchResponse(origin)).status).toBe(500);
-    expect((await runtime.fetchResponse(`${origin}/redirect`)).status).toBe(302);
+    assert.equal((await runtime.fetchResponse(origin)).status, 500);
+    assert.equal((await runtime.fetchResponse(`${origin}/redirect`)).status, 302);
   }, timeouts);
 });
 
@@ -119,9 +122,9 @@ test('Workers validation failures include diagnostics and still terminate the pr
     await runtime.waitForHttp(`http://127.0.0.1:${port}`);
     throw new Error('fixture noindex missing');
   }, timeouts);
-  await expect(result).rejects.toThrow('fixture noindex missing');
-  await expect(result).rejects.toThrow('fixture diagnostics');
-  expect(() => process.kill(pid, 0)).toThrow();
+  await assert.rejects(result, messageIncludes('fixture noindex missing'));
+  await assert.rejects(result, messageIncludes('fixture diagnostics'));
+  assert.throws(() => process.kill(pid, 0));
 });
 
 test('Workers shutdown escalates to SIGKILL if SIGTERM is ignored', async () => {
@@ -135,5 +138,5 @@ test('Workers shutdown escalates to SIGKILL if SIGTERM is ignored', async () => 
     pid = runtime.pid;
     await runtime.waitForHttp(`http://127.0.0.1:${port}`);
   }, timeouts);
-  expect(() => process.kill(pid, 0)).toThrow();
+  assert.throws(() => process.kill(pid, 0));
 });

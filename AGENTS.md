@@ -17,7 +17,7 @@ Cloudflare Workers 等のデプロイ設定を変更する場合は、既存設�
 ページは `site/` に素の HTML で置きます（`index.html` は `/`、`about.html` は `/about`、`blog/index.html` は `/blog/` です）。
 スタイルは `site/assets/site.css`（cascade layers: `reset, tokens, base, layout`）、応答ヘッダーは `site/_headers` です。
 アイコンは `site/favicon.svg`、404 ページは `site/404.html` です。クローラー向けは `site/robots.txt`・`site/sitemap.xml`・`site/llms.txt` です。
-`bun run build` は `site/` を `dist/` にそのまま複製します（シンボリックリンクは禁止です）。
+`pnpm run build` は `site/` を `dist/` にそのまま複製します（シンボリックリンクは禁止です）。
 `dist/`・`.cloudflare/`・`.site-check/`・`.lighthouseci/` は生成物であり、Git 管理しません。
 
 リンクは最終的な URL に向けます。`/index.html` や `/about.html` は 307 で `/` や `/about` にリダイレクトされ、`check:site` で失敗になります。
@@ -28,8 +28,8 @@ Cloudflare Workers 等のデプロイ設定を変更する場合は、既存設�
 
 1. `frontend-design` スキルで題材・読者・ページの役割を決めます。配色・書体・レイアウトの計画を立て、依頼者の意図と照合します。
 2. 実装は `modern-css`、`japanese-web-typography`、`web-accessibility`、`web-performance`、`site-metadata` の各スキルに従います。
-3. `bun run check:site` を実行し、`.site-check/screenshots/` の PNG（360/768/1280px × ライト・ダーク）を実際に見て直します。
-4. `bun run check:lighthouse` を実行します。
+3. `pnpm run check:site` を実行し、`.site-check/screenshots/` の PNG（360/768/1280px × ライト・ダーク）を実際に見て直します。
+4. `pnpm run check:lighthouse` を実行します。
 5. Cloudflare 関連の作業は `cloudflare-workers`、公開は `staging-deployment` スキルに従います。
 
 ## 完了の条件（Definition of Done）
@@ -37,10 +37,10 @@ Cloudflare Workers 等のデプロイ設定を変更する場合は、既存設�
 次のすべてを満たしたときだけ完了と報告します。
 
 - 各ページに `lang`、固有の `<title>`、`<meta name="description">` があります。
-- `bun run check:site` が成功します。html-validate と axe の違反 0 件、コンソールエラー 0 件、横方向のはみ出しなしが条件です。内部リンクと資源がすべて HTTP 200 で、ページ内リンクの参照先があり、404 ページが返ることも含みます。
+- `pnpm run check:site` が成功します。html-validate と axe の違反 0 件、コンソールエラー 0 件、横方向のはみ出しなしが条件です。内部リンクと資源がすべて HTTP 200 で、ページ内リンクの参照先があり、404 ページが返ることも含みます。
 - スクリーンショットを 3 つの画面幅とライト・ダークで確認しました。
-- `bun run check:lighthouse` が成功します。
-- `bun run typecheck`、`bun run test`、`bun run lint:docs`、`bun run check:staging` が成功します。
+- `pnpm run check:lighthouse` が成功します。
+- `pnpm run typecheck`、`pnpm run test`、`pnpm run lint:docs`、`pnpm run check:staging` が成功します。
 - 公開前は `https://example.com` の仮の URL（`check:site` の警告）を本番の URL に置き換えます。置き換えられない場合はその旨を報告します。
 
 ## 結果の読み方

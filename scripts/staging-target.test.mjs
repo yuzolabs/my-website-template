@@ -1,7 +1,8 @@
-import { expect, test } from 'bun:test';
+import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { getPreviewTarget, getStagingTarget, previewUrlFromDeployOutput } from './staging-target.mjs';
 
@@ -14,16 +15,16 @@ const targetEnv = {
 };
 
 test('staging target accepts only a distinct Worker at the exact account URL', () => {
-  expect(getStagingTarget(targetEnv)).toEqual({ name: 'example-staging', url: targetEnv.STAGING_URL });
+  assert.deepEqual(getStagingTarget(targetEnv), { name: 'example-staging', url: targetEnv.STAGING_URL });
   for (const key of Object.keys(targetEnv)) {
-    expect(() => getStagingTarget({ ...targetEnv, [key]: undefined })).toThrow();
+    assert.throws(() => getStagingTarget({ ...targetEnv, [key]: undefined }));
   }
-  expect(() => getStagingTarget({ ...targetEnv, CLOUDFLARE_WORKER_PRODUCTION: 'example-staging' })).toThrow(/must differ/);
+  assert.throws(() => getStagingTarget({ ...targetEnv, CLOUDFLARE_WORKER_PRODUCTION: 'example-staging' }), /must differ/);
   for (const url of ['https://example-staging.pages.dev', `${targetEnv.STAGING_URL}/`, 'https://example-staging.wrong-account.workers.dev', 'http://example-staging.example-account.workers.dev']) {
-    expect(() => getStagingTarget({ ...targetEnv, STAGING_URL: url })).toThrow(/STAGING_URL/);
+    assert.throws(() => getStagingTarget({ ...targetEnv, STAGING_URL: url }), /STAGING_URL/);
   }
   for (const name of ['bad/name', 'UPPERCASE', '-leading', 'trailing-', 'a'.repeat(64)]) {
-    expect(() => getStagingTarget({ ...targetEnv, CLOUDFLARE_WORKER_STAGING: name })).toThrow(/valid/);
+    assert.throws(() => getStagingTarget({ ...targetEnv, CLOUDFLARE_WORKER_STAGING: name }), /valid/);
   }
 });
 
@@ -32,8 +33,8 @@ test('Cloudflare configuration rejects implicit or production mode', () => {
     const result = spawnSync('node', ['--input-type=module', '-e', `import config from './cloudflare.config.ts'; config({ mode: ${JSON.stringify(mode)}, isPreview: false });`], {
       cwd: root, encoding: 'utf8', env: { ...process.env, ...targetEnv },
     });
-    expect(result.status).not.toBe(0);
-    expect(result.stderr).toContain('production is not configured');
+    assert.notEqual(result.status, 0);
+    assert.ok(result.stderr.includes('production is not configured'));
   }
 });
 
@@ -41,8 +42,8 @@ test('Cloudflare configuration builds previews for the staging Worker', () => {
   const result = spawnSync('node', ['--input-type=module', '-e', "import config from './cloudflare.config.ts'; console.log(JSON.stringify(config({ mode: 'staging', isPreview: true }).worker));"], {
     cwd: root, encoding: 'utf8', env: { ...process.env, ...targetEnv },
   });
-  expect(result.status).toBe(0);
-  expect(JSON.parse(result.stdout)).toMatchObject({ name: targetEnv.CLOUDFLARE_WORKER_STAGING, workersDev: true, previewUrls: false });
+  assert.equal(result.status, 0);
+  assert.partialDeepStrictEqual(JSON.parse(result.stdout), { name: targetEnv.CLOUDFLARE_WORKER_STAGING, workersDev: true, previewUrls: false });
 });
 
 test('prebuilt staging guard rejects wrong target, mode, preview, commit, or missing noindex', () => {
@@ -70,7 +71,7 @@ test('prebuilt staging guard rejects wrong target, mode, preview, commit, or mis
       const result = spawnSync('node', [path.join(root, 'scripts/check-staging-target.mjs')], {
         cwd: directory, encoding: 'utf8', env: { ...process.env, ...targetEnv, EXPECTED_COMMIT: commit },
       });
-      expect(result.status === 0).toBe(fixture.ok === true);
+      assert.equal(result.status === 0, fixture.ok === true);
     }
   } finally {
     rmSync(directory, { recursive: true, force: true });
@@ -79,28 +80,26 @@ test('prebuilt staging guard rejects wrong target, mode, preview, commit, or mis
 
 test('preview target derives the workers.dev Preview URL of the staging Worker', () => {
   const target = getPreviewTarget({ ...targetEnv, PREVIEW_NAME: 'pr-12' });
-  expect(target).toEqual({
+  assert.deepEqual(target, {
     name: 'example-staging',
     url: targetEnv.STAGING_URL,
     previewName: 'pr-12',
     previewUrl: 'https://pr-12-example-staging.example-account.workers.dev',
   });
   for (const name of [undefined, '', 'PR-12', 'pr_12', '-pr', 'pr-', 'feature/x']) {
-    expect(() => getPreviewTarget({ ...targetEnv, PREVIEW_NAME: name })).toThrow(/PREVIEW_NAME/);
+    assert.throws(() => getPreviewTarget({ ...targetEnv, PREVIEW_NAME: name }), /PREVIEW_NAME/);
   }
-  expect(() => getPreviewTarget({ ...targetEnv, PREVIEW_NAME: 'p'.repeat(50) })).toThrow(/63-character/);
-  expect(() => getPreviewTarget({ ...targetEnv, CLOUDFLARE_WORKER_PRODUCTION: 'example-staging', PREVIEW_NAME: 'pr-1' }))
-    .toThrow(/must differ/);
+  assert.throws(() => getPreviewTarget({ ...targetEnv, PREVIEW_NAME: 'p'.repeat(50) }), /63-character/);
+  assert.throws(() => getPreviewTarget({ ...targetEnv, CLOUDFLARE_WORKER_PRODUCTION: 'example-staging', PREVIEW_NAME: 'pr-1' }), /must differ/);
 });
 
 test('preview URL comes from cf previews deploy output and must belong to the staging Worker', () => {
   const target = getStagingTarget(targetEnv);
   const output = (urls) => `vite v8 building...\n✓ built\n${JSON.stringify({ type: 'preview', preview_name: 'pr-12', preview_urls: urls }, null, 2)}\n`;
-  expect(previewUrlFromDeployOutput(output(['https://pr-12-example-staging.example-account.workers.dev/']), target))
-    .toBe('https://pr-12-example-staging.example-account.workers.dev');
-  expect(previewUrlFromDeployOutput(output({ workers_dev: 'https://pr-12-example-staging.example-account.workers.dev' }), target))
-    .toBe('https://pr-12-example-staging.example-account.workers.dev');
-  expect(() => previewUrlFromDeployOutput(output(['https://pr-12-example-production.example-account.workers.dev']), target))
-    .toThrow(/does not belong/);
-  expect(() => previewUrlFromDeployOutput(output(['https://preview.example.org']), target)).toThrow(/did not report/);
+  assert.equal(previewUrlFromDeployOutput(output(['https://pr-12-example-staging.example-account.workers.dev/']), target),
+    'https://pr-12-example-staging.example-account.workers.dev');
+  assert.equal(previewUrlFromDeployOutput(output({ workers_dev: 'https://pr-12-example-staging.example-account.workers.dev' }), target),
+    'https://pr-12-example-staging.example-account.workers.dev');
+  assert.throws(() => previewUrlFromDeployOutput(output(['https://pr-12-example-production.example-account.workers.dev']), target), /does not belong/);
+  assert.throws(() => previewUrlFromDeployOutput(output(['https://preview.example.org']), target), /did not report/);
 });

@@ -20,7 +20,7 @@ Include in every page's `<head>`:
 ## Absolute URLs and Placeholders
 
 - Use absolute URLs for `<link rel="canonical">`, `og:url`, `og:image`, `site/sitemap.xml` `<loc>`, and the `Sitemap:` line in `site/robots.txt`.
-- The template omits `canonical`, `og:url`, and `og:image`, and uses `https://example.com` placeholders elsewhere. `bun run check:site` warns when `https://example.com` placeholders remain; replace them with the production origin before release.
+- The template omits `canonical`, `og:url`, and `og:image`, and uses `https://example.com` placeholders elsewhere. `pnpm run check:site` warns when `https://example.com` placeholders remain; replace them with the production origin before release.
 - Default `htmlHandling` is `auto-trailing-slash`: `/index.html` and `/about.html` redirect with 307 to `/` and `/about`; always use the final URL.
 
 ## Open Graph and Social Cards
@@ -49,5 +49,5 @@ Include in every page's `<head>`:
 
 ## Verification
 
-- `bun run check:site` (`scripts/check-site.mjs`): runs `html-validate` (`html-validate:recommended`) on every built HTML file, checks internal links/assets return HTTP 200, and warns when `https://example.com` placeholders remain; outputs `.site-check/report.json`.
-- `bun run check:lighthouse`: runs Lighthouse CI on `dist/` (except `404.html`, 3 runs) with SEO floor >= 0.9; outputs reports in `.lighthouseci/reports`. Its static server does not apply `site/_headers`.
+- `pnpm run check:site` (`scripts/check-site.mjs`): runs `html-validate` (`html-validate:recommended`) on every built HTML file, checks internal links/assets return HTTP 200, and warns when `https://example.com` placeholders remain; outputs `.site-check/report.json`.
+- `pnpm run check:lighthouse`: runs Lighthouse CI on `dist/` (except `404.html`, 3 runs) with SEO floor >= 0.9; outputs reports in `.lighthouseci/reports`. Its static server does not apply `site/_headers`.

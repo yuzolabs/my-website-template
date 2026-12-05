@@ -94,6 +94,6 @@ Re-check current status at https://web-platform-dx.github.io/web-features-explor
 
 ## Verification
 
-- Run `bun run check:site` (runs html-validate, axe, console-error, overflow, and link checks with screenshots at 360/768/1280px in light and dark).
+- Run `pnpm run check:site` (runs html-validate, axe, console-error, overflow, and link checks with screenshots at 360/768/1280px in light and dark).
 - Inspect the generated screenshots in both light and dark modes and at 360px width.
-- Run `bun run check:lighthouse` to enforce Lighthouse score floors.
+- Run `pnpm run check:lighthouse` to enforce Lighthouse score floors.

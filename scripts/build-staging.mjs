@@ -70,6 +70,6 @@ if (isDirectRun()) {
   if (process.env.EXPECTED_COMMIT && process.env.EXPECTED_COMMIT !== commit) {
     throw new Error('Staging build commit does not match EXPECTED_COMMIT');
   }
-  execFileSync('bun', ['run', 'build'], { stdio: 'inherit' });
+  execFileSync('pnpm', ['run', 'build'], { stdio: 'inherit' });
   await writeStagingFiles({ distDir: 'dist', commit });
 }
