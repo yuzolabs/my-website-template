@@ -1,43 +1,42 @@
 ---
 name: cloudflare-workers
-description: Configure and deploy Cloudflare Workers Static Assets sites using the cf CLI, staging isolation, and safe account/resource targeting.
+description: Repository-specific rules for using the cf CLI and Cloudflare Workers Static Assets in this template.
 ---
 
 # Cloudflare Workers
 
-Use this skill for Cloudflare Workers Static Assets deployments using the `cf` CLI. This template migrated from legacy Cloudflare Pages Direct Upload and Wrangler because the `cf` CLI does not support legacy Pages (`cf pages deploy` throws an unsupported error). `cf migrate` was not used to convert legacy Pages; configuration was created manually. Existing remote Pages resources, projects, and URLs are not modified, deleted, or migrated. Custom domains and production deployment remain outside this template.
+Follow these repository-specific rules when working with `cf` and Cloudflare Workers Static Assets. For general `cf` usage, use the official `cf-cli` Agent Skill (`skills/cf-cli` in `cloudflare/skills`, not vendored here; its text may still call `cf` "beta", while `cf` is now a 1.0 release candidate) or the `cf` docs. For repository overview, scripts, and CI, see `README.md`.
 
-Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.sha-52b0dc0e9` without Wrangler dependency (note these are beta packages). Runtime requires Node >=22.18.0 in addition to Bun 1.3.6 because Bun cannot load `cf` configuration directly; scripts explicitly execute `node node_modules/.bin/cf`. Run `bun install --frozen-lockfile` to install dependencies.
+## Configuration and versions
 
-## Inspect before acting
+- `cloudflare.config.ts` exists: always use `cf`. Never create `wrangler.jsonc` or `wrangler.toml`, never install Wrangler, and never run `cf init` or `cf migrate`.
+- Never delete or bypass `cloudflare.config.ts`. Without it, `cf dev`, `cf build`, `cf deploy`, and `cf previews deploy` run automatic configuration; in CI or without a terminal they install packages and edit project files without asking.
+- `cloudflare.config.ts` accepts only `--mode development` and `--mode staging`; implicit mode and `production` throw. `cf previews deploy` evaluates it with `isPreview: true` and targets the staging Worker. `previewUrls: false` controls Version URLs, which are separate from Worker Previews.
+- `cf` and `@cloudflare/vite-plugin` are pinned 1.0/2.0 release candidates in `package.json` and must be updated together (Dependabot group `cloudflare-cli`).
+- Node.js is pinned in `.nvmrc` and Bun in `packageManager`; `scripts/runtime-versions.test.mjs` verifies that the pinned Node.js satisfies every direct devDependency `engines.node`.
+- `cf` does not support the Bun runtime. `package.json` scripts invoke `cf`, whose `#!/usr/bin/env node` shebang runs it on Node.js. Use Bun for installing dependencies, running scripts, and tests. Outside `bun run`, call `node_modules/.bin/cf`.
 
-- Read the project's build scripts, framework, package manager, and Cloudflare configuration (`cloudflare.config.ts`, `vite.config.ts`).
-- The official `cloudflare/skills` repository does not include a `cf`-specific skill in its skill directory inventory (it provides Wrangler and broad Cloudflare skills). This customized skill is repository-specific; do not import broad old Wrangler skills or claim this skill is official.
-- For tool inspection and syntax, refer to the [Cloudflare cf agent guide](https://developers.cloudflare.com/cf/agents/). Use anonymous `cf` CLI search or consult exact command help and schemas (`node node_modules/.bin/cf --help` or specific subcommand help).
+## Build and static assets
 
-## Build and execution architecture
+- Build flow: `site/` -> `bun run build` -> `dist/` -> Vite `publicDir: 'dist'` -> `cf build` writes Build Output to `.cloudflare/output/v1/`. `cf build` and `cf deploy` run `vite build`, not `package.json` `build`, so always build `site/` first (the `package.json` scripts do this).
+- `cf deploy ./dist` (assets-only directory deploy) is not used here: it skips prebuilt mode/target checks and cannot be combined with `--prebuilt`.
+- Static asset settings in use: `notFoundHandling: '404-page'` (`site/404.html` must exist) and default `htmlHandling` (`auto-trailing-slash`, so `/index.html` and `/page.html` redirect with 307; link to `/` and `/page`). Unused options include `basePath` (serve under a path prefix; also requires Vite `base` and prefixed `_headers` paths) and `runWorkerFirst`.
+- `_headers`: Cloudflare keeps only the last rule for a repeated pattern, and joins values of the same header from multiple matching rules with commas. `site/_headers` sets default security headers (CSP allowing only same-origin resources plus `'inline-speculation-rules'`). Staging builds merge `X-Robots-Tag: noindex, nofollow` and `Cache-Control: no-store` into the existing `/*` rule. Default asset caching is `public, max-age=0, must-revalidate` with ETag.
 
-- Source `site/` -> `bun run build` -> `dist/` -> Vite `publicDir: 'dist'` -> `cf build` creates Build Output at `.cloudflare/output/v0/`.
-- `cf` does not execute package build scripts automatically.
-- `bun run dev`: builds `site/` once and starts `cf dev --mode development`. Editing `site/` requires rebuilding and restarting (no HMR on source files).
-- `bun run build:cloudflare`: builds `site/` and runs `cf build --mode development`.
-- `bun run dry-run`: builds `site/` and runs `cf deploy --dry-run --mode development` without uploading.
-- `bun run check:staging`:
-  - Without target variables: runs local verification in development mode.
-  - With any target variable: requires all 4 variables (`CLOUDFLARE_WORKER_STAGING`, `CLOUDFLARE_WORKER_PRODUCTION`, `CLOUDFLARE_WORKERS_SUBDOMAIN`, `STAGING_URL`), running in staging mode.
-  - Builds staging output and spawns local Workers runtime via Vite preview. Verifies HTTP 200, `<main` content, `noindex` header, commit SHA in `deployment.json`, and missing-page 404 (`/__staging_missing_page__`).
-  - Local checks and dry-run never upload to Cloudflare.
-- `cloudflare.config.ts` accepts only `--mode development` or `--mode staging`. Implicit mode and `--mode production` are rejected.
-- Prebuilt deployment: `deploy:staging` requires exact matching staging mode (`cf deploy --prebuilt --mode staging`). Development-mode output cannot be published to staging.
+## Commands and docs lookup
 
-## Account, credentials, and resource boundaries
+- Local commands (no upload): `bun run dev`, `bun run build:cloudflare`, `bun run dry-run`, `bun run check:staging`, `bun run check:site`, `bun run check:lighthouse`.
+- Remote commands (normally CI only): `bun run deploy:staging`, `bun run deploy:preview`.
+- Discover commands and docs with `cf cli search "<task>"` (local, no credentials, quote the task), `cf schema <command>`, `cf <command> --help`, `cf docs search "<question>"`, or `https://developers.cloudflare.com/cf/llms.txt`.
+- Preview API commands with `--dry-run` (no credentials). Keep searches free of account IDs, domains, and tokens.
+- In non-interactive runs, prompts take defaults and destructive commands abort without `--force`. Never add `--force` without reading `--help` and asking the user.
 
-- Verify the intended account ID and account `workers.dev` subdomain before any remote operation or publishing.
-- API Token: Use a token with "Workers Scripts Write" permissions scoped to the selected account, replacing legacy Pages Write permissions and old `CLOUDFLARE_PAGES_PROJECT_*` variables.
-- Target isolation: Ensure `CLOUDFLARE_WORKER_STAGING` and `CLOUDFLARE_WORKER_PRODUCTION` are distinct. The first deployment automatically creates the staging Worker; no prior create command is required.
-- Keep credentials out of the repository: never put tokens, account IDs, or sensitive values in source files, pull requests, issues, or chats.
-- Local validation (`bun run check:staging`) does not upload or verify remote account credentials or live URL availability.
-- Security note: `X-Robots-Tag: noindex, nofollow` is search indexing guidance, not access control.
+## Credentials and boundaries
+
+- Confirm the account ID and `workers.dev` subdomain before any remote operation.
+- Never put tokens or account IDs in files, PRs, issues, chats, or logs.
+- CI uses `CLOUDFLARE_API_TOKEN` (Workers Scripts Write for the target account) and `CLOUDFLARE_ACCOUNT_ID` only in the upload step, and sets `CF_SEND_TELEMETRY=false`.
+- `X-Robots-Tag: noindex` is search indexing guidance, not access control.
 
 ## References
 
@@ -46,6 +45,5 @@ Tools are pinned to `cf@1.0.0-beta.12` and `@cloudflare/vite-plugin@2.0.0-beta.s
 - [Cloudflare cf projects](https://developers.cloudflare.com/cf/projects/)
 - [Cloudflare cf configuration](https://developers.cloudflare.com/cf/projects/cloudflare-config/)
 - [Cloudflare cf CI](https://developers.cloudflare.com/cf/ci/)
-- [Migrate from Pages to Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)
-- [Cloudflare to cf article](https://zenn.dev/sora_kumo/articles/cloudflare-to-cf)
-- Source concepts: [Cloudflare skill](https://github.com/yuzolabs/gakumas-produce-memory-deck/blob/main/.agents/skills/cloudflare/SKILL.md) and [Wrangler skill](https://github.com/yuzolabs/gakumas-produce-memory-deck/blob/main/.agents/skills/wrangler/SKILL.md) in `yuzolabs/gakumas-produce-memory-deck`.
+- [Cloudflare Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/)
+- [Official cf-cli Agent Skill](https://github.com/cloudflare/skills/tree/main/skills/cf-cli)

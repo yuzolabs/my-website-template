@@ -7,6 +7,12 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      # cf requires a matching Cloudflare Vite plugin release; update them together.
+      cloudflare-cli:
+        patterns:
+          - cf
+          - '@cloudflare/vite-plugin'
     commit-message:
       prefix: "chore(deps)"
 

@@ -1,0 +1,9 @@
+# Crawling rules and content-use preferences for this site.
+# Content-Signal follows the Content Signals Policy (https://contentsignals.org/):
+# search = search results, ai-input = use in AI answers, ai-train = model training.
+User-agent: *
+Content-Signal: search=yes, ai-train=no
+Allow: /
+
+# Replace https://example.com with the production origin before release.
+Sitemap: https://example.com/sitemap.xml
