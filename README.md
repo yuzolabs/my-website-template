@@ -37,6 +37,8 @@ AI エージェント向けの作業手順と、Cloudflare Workers Static Assets
 - `site/favicon.svg` はダークモードで色が変わる仮のアイコンです。デザインはサイトごとに置き換え、アクセシビリティと組版の規則は必要に応じて残してください。
 - `site/404.html` は雛形と同じ構造の 404 ページで、`<meta name="robots" content="noindex">` とホームへのリンクを含みます。
 - `site/_headers` は Workers Static Assets が全ページに付ける既定の応答ヘッダーです。自サイト資源と Speculation Rules のみを許可する CSP や、COOP・Referrer-Policy・Permissions-Policy・nosniff を設定しています。外部オリジンの資源を使う場合は CSP を広げる必要があり、`bun run check:staging` で応答への適用を検証します。
+- `site/robots.txt` は全クローラーを許可し、`Content-Signal: search=yes, ai-train=no` で検索可・AI 学習不可を示します。利用方針に合わせて値を変えてください。
+- `site/sitemap.xml` は仮の URL 1 件のみを含み、`site/llms.txt` は AI エージェント向けにサイト概要とページ一覧を示す雛形です。3 ファイルとも公開前に `https://example.com` を本番 URL へ置き換えてください（staging は `X-Robots-Tag: noindex` で検索対象外です）。
 
 ### ビルドと配信の構成
 
